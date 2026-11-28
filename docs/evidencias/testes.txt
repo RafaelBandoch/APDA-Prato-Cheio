@@ -1,0 +1,123 @@
+# Suíte completa no banco exclusivo de testes
+# Data: 2026-11-28 19:56 -0300
+# Node v22.14.0, postgres (PostgreSQL) 16.15 (Debian 16.15-1.pgdg13+2)
+# DATABASE_URL=postgresql://postgres@127.0.0.1:54330/pratocheio_testes (contêiner prato-cheio-testes)
+
+$ npm test -- --reporter=verbose
+
+> prato-cheio@0.1.0 test
+> node --env-file-if-exists=.env ./node_modules/vitest/vitest.mjs run --reporter=verbose
+
+.env not found. Continuing without it.
+
+ RUN  v2.1.9 c:/APDA-Prato-Cheio
+
+ ✓ tests/doacoes.test.js > a aplicação sobe > responde na verificação de saúde
+ ✓ tests/doacoes.test.js > a aplicação sobe > serve a página inicial
+ ✓ tests/doacoes.test.js > publicar e listar doações > mostra a doação publicada na lista de disponíveis
+ ✓ tests/doacoes.test.js > publicar e listar doações > recusa data passada sem gravar no banco
+ ✓ tests/doacoes.test.js > publicar e listar doações > recusa validade inválida: "2026-02-30"
+ ✓ tests/doacoes.test.js > publicar e listar doações > recusa validade inválida: "2026-13-01"
+ ✓ tests/doacoes.test.js > publicar e listar doações > recusa validade inválida: "01/08/2026"
+ ✓ tests/doacoes.test.js > publicar e listar doações > recusa validade inválida: "inválida"
+ ✓ tests/doacoes.test.js > publicar e listar doações > recusa validade inválida: 123
+ ✓ tests/doacoes.test.js > publicar e listar doações > recusa validade inválida: {}
+ ✓ tests/doacoes.test.js > publicar e listar doações > aceita hoje no fuso de São Paulo mesmo quando UTC já mudou de dia
+ ✓ tests/doacoes.test.js > publicar e listar doações > recusa ontem após a meia-noite de São Paulo
+ ✓ tests/doacoes.test.js > publicar e listar doações > recusa doação sem os campos obrigatórios
+ ✓ tests/doacoes.test.js > publicar e listar doações > devolve a doação criada com status disponível
+ ✓ tests/doacoes.test.js > publicar e listar doações > persiste a janela de coleta informada pelo doador
+ ✓ tests/doacoes.test.js > publicar e listar doações > recusa doação sem o tipo
+ ✓ tests/doacoes.test.js > publicar e listar doações > recusa doação sem a validade
+ ✓ tests/doacoes.test.js > publicar e listar doações > recusa doação sem a quantidade
+ ✓ tests/doacoes.test.js > publicar e listar doações > recusa doação com campos em branco
+ ✓ tests/doacoes.test.js > publicar e listar doações > publica sempre como disponível, mesmo se enviar status e ONG
+ ✓ tests/doacoes.test.js > publicar e listar doações > não grava a doação recusada
+ ✓ tests/doacoes.test.js > publicar e listar doações > devolve lista vazia quando não há doações
+ ✓ tests/doacoes.test.js > publicar e listar doações > lista as doações na ordem em que foram publicadas
+ ✓ tests/doacoes.test.js > publicar e listar doações > expira disponíveis às 22h de São Paulo e preserva aceitas e futuras
+ ✓ tests/doacoes.test.js > aceitar uma doação > marca a doação como aceita pela ONG
+ ✓ tests/doacoes.test.js > aceitar uma doação > recusa aceitar antes do início da janela de coleta
+ ✓ tests/doacoes.test.js > aceitar uma doação > aceita dentro da janela de coleta
+ ✓ tests/doacoes.test.js > aceitar uma doação > remove a doação da lista de disponíveis depois de aceita
+ ✓ tests/doacoes.test.js > aceitar uma doação > recusa aceitar uma doação que já foi aceita por outra ONG
+ ✓ tests/doacoes.test.js > aceitar uma doação > mostra a doação aceita no acompanhamento com status aceita
+ ✓ tests/doacoes.test.js > aceitar uma doação > mantém tipo, quantidade e validade depois de aceita
+ ✓ tests/doacoes.test.js > aceitar uma doação > mostra disponíveis e aceitas juntas no acompanhamento
+ ✓ tests/doacoes.test.js > aceitar uma doação > recusa aceitar uma doação que não existe
+ ✓ tests/doacoes.test.js > aceitar uma doação > recusa aceitar com um id que não é número
+ ✓ tests/doacoes.test.js > aceitar uma doação > recusa aceitar sem informar a ONG
+ ✓ tests/doacoes.test.js > aceitar uma doação > aceita no dia da validade antes das 22h de São Paulo
+ ✓ tests/doacoes.test.js > aceitar uma doação > recusa aceitar depois das 22h de São Paulo sem consulta prévia
+ ✓ tests/doacoes.test.js > aceitar uma doação > mantém as outras doações disponíveis depois de aceitar uma
+ ✓ tests/doacoes.test.js > expirar doações vencidas > marca como expirada uma doação disponível com validade passada
+ ✓ tests/doacoes.test.js > expirar doações vencidas > expira ao atualizar as listas a partir das 22h de São Paulo
+ ✓ tests/doacoes.test.js > expirar doações vencidas > a lista de disponíveis expira vencidas e preserva aceitas e futuras
+ ✓ tests/doacoes.test.js > acompanhar doação por id > devolve a doação pelo id
+ ✓ tests/doacoes.test.js > acompanhar doação por id > mostra o status aceita depois do aceite
+ ✓ tests/doacoes.test.js > acompanhar doação por id > mostra o status expirada a partir das 22h de São Paulo sem passar pela listagem
+ ✓ tests/doacoes.test.js > acompanhar doação por id > responde 404 para o id 99999
+ ✓ tests/doacoes.test.js > acompanhar doação por id > responde 404 para o id abc
+ ✓ tests/doacoes.test.js > acompanhar doação por id > responde 404 para o id 2147483648
+ ✓ tests/doacoes.test.js > acompanhar doação por id > responde 404 para o id 99999999999999999999
+ ✓ tests/doacoes.test.js > acompanhar doação por id > mantém /api/doacoes/todas como listagem
+ ✓ tests/doacoes.test.js > expirar doações pela rota > devolve a lista das expiradas e uma lista vazia na segunda chamada
+ ✓ tests/doacoes.test.js > expirar doações pela rota > devolve lista vazia quando não há nada vencido
+ ✓ tests/doacoes.test.js > expirar doações vencidas > doação com validade passada não aparece na lista de disponíveis
+ ✓ tests/doacoes.test.js > expirar doações vencidas > POST /api/doacoes/expirar retorna quantas foram expiradas
+ ✓ tests/doacoes.test.js > janela de coleta > aceite fora da janela de coleta retorna 400
+ ✓ tests/doacoes.test.js > janela de coleta > aceite antes do início da janela retorna 400 mesmo sem fim definido
+ ✓ tests/doacoes.test.js > janela de coleta > recusa publicar com o fim da janela antes do início
+ ✓ tests/doacoes.test.js > janela de coleta > recusa publicar com data inválida na janela
+ ✓ tests/doacoes.test.js > janela de coleta > aceite sem janela definida funciona normalmente
+ ✓ tests/doacoes.test.js > acompanhar doação por ID > GET /api/doacoes/:id retorna os dados da doação
+ ✓ tests/doacoes.test.js > acompanhar doação por ID > GET /api/doacoes/:id retorna 404 para ID inexistente
+ ✓ tests/doacoes.test.js > HU04.4 — confirmar retirada > registra retirada com horário do servidor, preserva o aceite e persiste após reconectar
+ ✓ tests/doacoes.test.js > HU04.4 — confirmar retirada > recusa ONG inválida ou divergente: undefined
+ ✓ tests/doacoes.test.js > HU04.4 — confirmar retirada > recusa ONG inválida ou divergente: null
+ ✓ tests/doacoes.test.js > HU04.4 — confirmar retirada > recusa ONG inválida ou divergente: ""
+ ✓ tests/doacoes.test.js > HU04.4 — confirmar retirada > recusa ONG inválida ou divergente: "   "
+ ✓ tests/doacoes.test.js > HU04.4 — confirmar retirada > recusa ONG inválida ou divergente: {}
+ ✓ tests/doacoes.test.js > HU04.4 — confirmar retirada > recusa ONG inválida ou divergente: 123
+ ✓ tests/doacoes.test.js > HU04.4 — confirmar retirada > recusa ONG inválida ou divergente: "ONG X"
+ ✓ tests/doacoes.test.js > HU04.4 — confirmar retirada > recusa ONG inválida ou divergente: "ONG Y"
+ ✓ tests/doacoes.test.js > HU04.4 — confirmar retirada > recusa doação disponivel sem alterar seus dados
+ ✓ tests/doacoes.test.js > HU04.4 — confirmar retirada > recusa doação expirada sem alterar seus dados
+ ✓ tests/doacoes.test.js > HU04.4 — confirmar retirada > recusa ID inválido ou inexistente: 0
+ ✓ tests/doacoes.test.js > HU04.4 — confirmar retirada > recusa ID inválido ou inexistente: -1
+ ✓ tests/doacoes.test.js > HU04.4 — confirmar retirada > recusa ID inválido ou inexistente: abc
+ ✓ tests/doacoes.test.js > HU04.4 — confirmar retirada > recusa ID inválido ou inexistente: 1.2
+ ✓ tests/doacoes.test.js > HU04.4 — confirmar retirada > recusa ID inválido ou inexistente: 2147483648
+ ✓ tests/doacoes.test.js > HU04.4 — confirmar retirada > recusa ID inválido ou inexistente: 999999
+ ✓ tests/doacoes.test.js > HU04.4 — confirmar retirada > respeita a validade às 22h de São Paulo: 2026-08-02T00:59:59.999Z
+ ✓ tests/doacoes.test.js > HU04.4 — confirmar retirada > respeita a validade às 22h de São Paulo: 2026-08-02T01:00:00.000Z
+ ✓ tests/doacoes.test.js > HU04.4 — confirmar retirada > respeita a validade às 22h de São Paulo: 2026-08-02T03:00:00.000Z
+ ✓ tests/doacoes.test.js > HU04.4 — confirmar retirada > respeita os limites independentes de coleta: {"janela_inicio":"2026-08-01T14:00:00Z"} em 2026-08-01T13:59:59Z
+ ✓ tests/doacoes.test.js > HU04.4 — confirmar retirada > respeita os limites independentes de coleta: {"janela_inicio":"2026-08-01T14:00:00Z"} em 2026-08-01T14:00:00Z
+ ✓ tests/doacoes.test.js > HU04.4 — confirmar retirada > respeita os limites independentes de coleta: {"janela_fim":"2026-08-01T16:00:00Z"} em 2026-08-01T16:00:00Z
+ ✓ tests/doacoes.test.js > HU04.4 — confirmar retirada > respeita os limites independentes de coleta: {"janela_fim":"2026-08-01T16:00:00Z"} em 2026-08-01T16:00:00.001Z
+ ✓ tests/doacoes.test.js > HU04.4 — confirmar retirada > respeita os limites independentes de coleta: {"janela_inicio":"2026-08-01T14:00:00Z","janela_fim":"2026-08-01T16:00:00Z"} em 2026-08-01T15:30:00Z
+ ✓ tests/doacoes.test.js > HU04.4 — confirmar retirada > preserva o primeiro horário ao repetir a confirmação
+ ✓ tests/doacoes.test.js > HU04.4 — confirmar retirada > somente uma confirmação simultânea altera a doação
+ ✓ tests/doacoes.test.js > HU04.4 — confirmar retirada > reaplica o schema sem apagar a retirada registrada
+ ✓ tests/doacoes.test.js > casos limite da HU00 > recusa publicar com só a quantidade vazia e não grava
+ ✓ tests/doacoes.test.js > casos limite da HU00 > não troca a ONG quando uma segunda ONG tenta aceitar
+ ✓ tests/integracao.test.js > C1: fluxo completo publicar, aceitar, acompanhar e retirar > C1: a doação passa por disponivel, aceita e retirada com a ONG e o horário registrados
+ ✓ tests/integracao.test.js > C2: expiração às 22h de São Paulo e aceite recusado > C2: depois das 22h do dia da validade a doação aparece como expirada e não pode ser aceita
+ ✓ tests/integracao.test.js > E1: segunda ONG tenta aceitar doação já aceita > E1: responde 400 com mensagem de erro e mantém a ONG original
+ ✓ tests/integracao.test.js > E2: aceite fora da janela de coleta > E2: recusa o aceite antes do início da janela, mantém a doação na listagem e aceita depois que a janela abre
+ ✓ tests/doacoes-refatoracoes.test.js > validação da criação de doações > recusa uma validade inválida antes de persistir
+ ✓ tests/doacoes-refatoracoes.test.js > validação da criação de doações > considera o dia atual no fuso de São Paulo
+ ✓ tests/doacoes-refatoracoes.test.js > validação da criação de doações > recusa uma janela inválida ou invertida antes de persistir
+ ✓ tests/doacoes-refatoracoes.test.js > validação da janela no aceite > aceita no limite inclusivo quando só há início
+ ✓ tests/doacoes-refatoracoes.test.js > validação da janela no aceite > aceita no limite inclusivo quando só há fim
+ ✓ tests/doacoes-refatoracoes.test.js > validação da janela no aceite > recusa aceite antes do início sem atualizar a doação
+ ✓ tests/app-refatoracoes.test.js > respostas de erro das rotas > mantém a resposta normal da rota com o handler compartilhado
+ ✓ tests/app-refatoracoes.test.js > respostas de erro das rotas > mantém o status 400 e a mensagem para erros de negócio
+ ✓ tests/app-refatoracoes.test.js > respostas de erro das rotas > preserva o status 404 explicitamente informado pelo domínio
+
+ Test Files  4 passed (4)
+      Tests  103 passed (103)
+   Start at  19:56:32
+   Duration  6.63s (transform 123ms, setup 0ms, collect 998ms, tests 3.13s, environment 1ms, prepare 447ms)
+
