@@ -22,7 +22,7 @@ Os critérios abaixo foram copiados de [docs/analise.md](analise.md#critérios-d
 
 O CI ([.github/workflows/ci.yml](../.github/workflows/ci.yml)) roda a suíte com Node.js 22 e PostgreSQL 16 em cada PR para a `main` e, a partir desta entrega, faz uma verificação de fumaça: aplica o schema, sobe o servidor e exige `{"ok":true}` em `/api/saude`. O script do passo de fumaça foi executado localmente com sucesso e com falha proposital (banco inexistente).
 
-Execução do CI no PR: [link]
+Execução do CI no PR #25: <https://github.com/RafaelBandoch/APDA-Prato-Cheio/actions/runs/46211966144/job/141187461553?pr=25>
 
 ## Cenários de integração
 
