@@ -108,4 +108,18 @@ Em 28/11/2026, a preparação e os passos 1 a 10 (incluindo a alternativa sem te
 ## Testado por
 
 Outro integrante executou este roteiro sem ajuda: **[nome]**, em **[data]**.
-Se ele travou em algum passo, o roteiro está incompleto: corrija antes de entregar.
+
+## Capturas
+
+Capturas da mesma execução em Chrome headless, em [docs/evidencias/telas/](evidencias/telas/). Servem para conferir como cada passo deve ficar na tela.
+
+| Passo | Captura |
+|---|---|
+| 1 e 2 | [01-publicar-preenchido.png](evidencias/telas/01-publicar-preenchido.png): formulário preenchido, com o pão já aceito pela "ONG Vila Nova" no acompanhamento |
+| 3 | [02-publicada-disponivel.png](evidencias/telas/02-publicada-disponivel.png): aviso de publicação e sopa como Disponível |
+| 4 e 5 | [03-modo-ong-lista.png](evidencias/telas/03-modo-ong-lista.png): modo ONG, só a sopa em "Doações disponíveis" |
+| 5 e 6 | [04-aceita.png](evidencias/telas/04-aceita.png): aviso de aceite, lista vazia e sopa aceita pela "ONG Mesa Solidária" |
+| 7 e 8 | [05-retirada-confirmada.png](evidencias/telas/05-retirada-confirmada.png): retirada confirmada com data e hora de São Paulo |
+| 10 (alternativa) | [06-erro-retirada-outra-ong.png](evidencias/telas/06-erro-retirada-outra-ong.png): aviso vermelho ao confirmar a retirada do pão com a ONG errada |
+| 4 e 5, celular | [07-celular-modo-ong-lista.png](evidencias/telas/07-celular-modo-ong-lista.png): mesma tela em 390 pixels |
+| 7 e 8, celular | [08-celular-retirada-confirmada.png](evidencias/telas/08-celular-retirada-confirmada.png): retirada confirmada em 390 pixels |
