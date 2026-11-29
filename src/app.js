@@ -45,7 +45,7 @@ export function criarApp() {
   }));
 
   app.post('/api/doacoes/:id/aceitar', tratarErros(async (req, res) => {
-    res.json(await doacoes.aceitar(req.params.id, req.body?.ong ?? 'ONG'));
+    res.json(await doacoes.aceitar(req.params.id, req.body?.ong));
   }));
 
   app.post('/api/doacoes/:id/retirar', tratarErros(

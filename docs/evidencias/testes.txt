@@ -1,5 +1,5 @@
 # Suíte completa no banco exclusivo de testes
-# Data: 2026-11-28 19:56 -0300
+# Data: 2026-11-28 22:10 -0300
 # Node v22.14.0, postgres (PostgreSQL) 16.15 (Debian 16.15-1.pgdg13+2)
 # DATABASE_URL=postgresql://postgres@127.0.0.1:54330/pratocheio_testes (contêiner prato-cheio-testes)
 
@@ -47,6 +47,8 @@ $ npm test -- --reporter=verbose
  ✓ tests/doacoes.test.js > aceitar uma doação > recusa aceitar uma doação que não existe
  ✓ tests/doacoes.test.js > aceitar uma doação > recusa aceitar com um id que não é número
  ✓ tests/doacoes.test.js > aceitar uma doação > recusa aceitar sem informar a ONG
+ ✓ tests/doacoes.test.js > aceitar uma doação > recusa aceitar quando o corpo não traz o campo ong
+ ✓ tests/doacoes.test.js > aceitar uma doação > recusa aceitar quando o nome da ONG tem só espaços
  ✓ tests/doacoes.test.js > aceitar uma doação > aceita no dia da validade antes das 22h de São Paulo
  ✓ tests/doacoes.test.js > aceitar uma doação > recusa aceitar depois das 22h de São Paulo sem consulta prévia
  ✓ tests/doacoes.test.js > aceitar uma doação > mantém as outras doações disponíveis depois de aceitar uma
@@ -117,7 +119,7 @@ $ npm test -- --reporter=verbose
  ✓ tests/app-refatoracoes.test.js > respostas de erro das rotas > preserva o status 404 explicitamente informado pelo domínio
 
  Test Files  4 passed (4)
-      Tests  103 passed (103)
-   Start at  19:56:32
-   Duration  6.63s (transform 123ms, setup 0ms, collect 998ms, tests 3.13s, environment 1ms, prepare 447ms)
+      Tests  105 passed (105)
+   Start at  22:10:15
+   Duration  6.25s (transform 94ms, setup 0ms, collect 890ms, tests 3.04s, environment 1ms, prepare 396ms)
 

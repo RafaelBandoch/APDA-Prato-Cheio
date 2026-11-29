@@ -63,7 +63,7 @@ export async function listarTodas() {
 // História zero — "uma ONG aceita uma doação".
 // Regra do caso: uma doação aceita não fica disponível para outra ONG.
 export async function aceitar(id, ong) {
-  if (!ong) {
+  if (typeof ong !== 'string' || !ong.trim()) {
     throw new Error('ong é obrigatória');
   }
 
