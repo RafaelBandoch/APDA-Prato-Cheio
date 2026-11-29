@@ -46,3 +46,26 @@ jobs:
       run: npm test
       env:
         DATABASE_URL: postgresql://pratocheio:pratocheio@localhost:5432/pratocheio
+
+    # Fumaça: aplica o schema, sobe o servidor de verdade e consulta /api/saude.
+    - name: Smoke test
+      env:
+        DATABASE_URL: postgresql://pratocheio:pratocheio@localhost:5432/pratocheio
+        PORT: 3000
+      run: |
+        npm run db:migrar
+        npm start > servidor.log 2>&1 &
+        for tentativa in $(seq 1 30); do
+          if curl -fs http://localhost:3000/api/saude > saude.json; then
+            break
+          fi
+          sleep 1
+        done
+        echo "Resposta de /api/saude:"
+        cat saude.json || true
+        echo
+        if ! grep -q '"ok":true' saude.json 2>/dev/null; then
+          echo "O servidor não respondeu ok em /api/saude. Log do servidor:"
+          cat servidor.log
+          exit 1
+        fi

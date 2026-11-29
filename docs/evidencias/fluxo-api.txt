@@ -1,0 +1,34 @@
+# Fluxo pela API no banco da aplicação (servidor de npm start, porta 3000)
+# Data: 2026-11-28 19:54 -0300
+# Corpos JSON enviados:
+#   doacao.json = {"tipo":"Sopa de legumes","quantidade":"10 porções","validade":"2026-11-28","janela_inicio":"2026-11-28T22:44:00.000Z","janela_fim":"2026-11-29T00:54:00.000Z"}
+#   ong1.json   = {"ong":"ONG Mesa Solidária"}
+#   ong2.json   = {"ong":"ONG Bairro Unido"}
+
+$ curl -X POST /api/doacoes -d @doacao.json
+{"id":1,"tipo":"Sopa de legumes","quantidade":"10 porções","validade":"2026-11-28","status":"disponivel","ong":null,"janela_inicio":"2026-11-28T22:44:00.000Z","janela_fim":"2026-11-29T00:54:00.000Z","criada_em":"2026-11-28T22:54:24.033Z","retirada_em":null}
+
+$ curl /api/doacoes
+[{"id":1,"tipo":"Sopa de legumes","quantidade":"10 porções","validade":"2026-11-28","status":"disponivel","ong":null,"janela_inicio":"2026-11-28T22:44:00.000Z","janela_fim":"2026-11-29T00:54:00.000Z","criada_em":"2026-11-28T22:54:24.033Z","retirada_em":null}]
+
+$ curl -X POST /api/doacoes/1/aceitar -d @ong1.json
+{"id":1,"tipo":"Sopa de legumes","quantidade":"10 porções","validade":"2026-11-28","status":"aceita","ong":"ONG Mesa Solidária","janela_inicio":"2026-11-28T22:44:00.000Z","janela_fim":"2026-11-29T00:54:00.000Z","criada_em":"2026-11-28T22:54:24.033Z","retirada_em":null}
+
+$ curl -X POST /api/doacoes/1/aceitar -d @ong2.json
+{"erro":"doação já foi aceita por outra ONG"}  [HTTP 400]
+
+$ curl /api/doacoes
+[]
+
+$ curl /api/doacoes/1
+{"id":1,"tipo":"Sopa de legumes","quantidade":"10 porções","validade":"2026-11-28","status":"aceita","ong":"ONG Mesa Solidária","janela_inicio":"2026-11-28T22:44:00.000Z","janela_fim":"2026-11-29T00:54:00.000Z","criada_em":"2026-11-28T22:54:24.033Z","retirada_em":null}
+
+$ curl -X POST /api/doacoes/1/retirar -d @ong2.json
+{"erro":"a ONG deve ser a mesma registrada no aceite"}  [HTTP 400]
+
+$ curl -X POST /api/doacoes/1/retirar -d @ong1.json
+{"id":1,"tipo":"Sopa de legumes","quantidade":"10 porções","validade":"2026-11-28","status":"retirada","ong":"ONG Mesa Solidária","janela_inicio":"2026-11-28T22:44:00.000Z","janela_fim":"2026-11-29T00:54:00.000Z","criada_em":"2026-11-28T22:54:24.033Z","retirada_em":"2026-11-28T22:54:24.350Z"}
+
+$ curl /api/doacoes/1
+{"id":1,"tipo":"Sopa de legumes","quantidade":"10 porções","validade":"2026-11-28","status":"retirada","ong":"ONG Mesa Solidária","janela_inicio":"2026-11-28T22:44:00.000Z","janela_fim":"2026-11-29T00:54:00.000Z","criada_em":"2026-11-28T22:54:24.033Z","retirada_em":"2026-11-28T22:54:24.350Z"}
+

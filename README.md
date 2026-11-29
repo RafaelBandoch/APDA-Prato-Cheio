@@ -1,4 +1,4 @@
-# Prato Cheio — NoBug
+# Prato Cheio (NoBug)
 
 Projeto da disciplina **Análise, Projeto e Desenvolvimento Ágil**.
 Conecta doadores de alimentos excedentes a ONGs, antes que a comida se perca.
@@ -7,26 +7,31 @@ Conecta doadores de alimentos excedentes a ONGs, antes que a comida se perca.
 > walking skeleton (U1) → incremento guiado pelo projeto (U2) → produto refatorado (U3).
 
 ## Integrantes
-- Anttonio Osório Molinaro Maccagnini — @anttonio06
-- Gabriel Lengert Guedes — @GabrielLengertGuedes
-- João Vitor Paranhos — @joaoparanhoss
-- João Pedro Alves de Lima — @CapJao
-- Rafael Alexandre Alves Bandoch — @RafaelBandoch
+- Anttonio Osório Molinaro Maccagnini (@anttonio06)
+- Gabriel Lengert Guedes (@GabrielLengertGuedes)
+- João Vitor Paranhos (@joaoparanhoss)
+- João Pedro Alves de Lima (@CapJao)
+- Rafael Alexandre Alves Bandoch (@RafaelBandoch)
 
 ## Documentação e evidências
 
 - [Análise, histórias de usuário e regras de negócio](docs/analise.md)
-- [HU04.4 — Confirmar retirada da doação, priorizada para o encontro de 04/11](docs/historia-confirmar-retirada.md)
+- [HU04.4: confirmar retirada da doação, priorizada para o encontro de 04/11](docs/historia-confirmar-retirada.md)
 - [Decisões de projeto e requisitos não funcionais](docs/projeto.md)
 - [Registros de decisões arquiteturais (ADRs)](docs/adr/)
-- [Atividade de diagramas — escolha dos tipos, versões, críticas e PRs](docs/projeto.md#diagramas)
-- [Diagrama de sequência do aceite — versões inicial e corrigida](docs/diagramas/sequencia-aceite.md)
+- [Atividade de diagramas: escolha dos tipos, versões, críticas e PRs](docs/projeto.md#diagramas)
+- [Diagrama de sequência do aceite: versões inicial e corrigida](docs/diagramas/sequencia-aceite.md)
 - [Análise crítica do diagrama de sequência](docs/diagramas/critica-sequencia.md)
-- [Diagrama de estados da doação — versões inicial e final, análise e reflexão](docs/diagramas/estados-doacao.md)
+- [Diagrama de estados da doação: versões inicial e final, análise e reflexão](docs/diagramas/estados-doacao.md)
 - [Análise crítica do diagrama de estados](docs/diagramas/critica-estados.md)
 - [Análise geral dos diagramas](docs/diagramas/analise-geral.md)
-- [Retrospectivas](docs/retrospectivas/)
-- [Testes automatizados](tests/doacoes.test.js)
+- [Retrospectivas](docs/retrospectivas/), incluindo a [retrospectiva da iteração 3](docs/retrospectivas/3.md)
+- [Refatorações](docs/refatoracoes.md)
+- [Validação contra os critérios de aceite da Unidade 1](docs/validacao.md)
+- [Roteiro da demo de 3 minutos](docs/demo.md)
+- [Integração contínua, PRs e conflitos](docs/integracao.md)
+- [Evidências de execução e testes](docs/evidencias/)
+- Testes automatizados: [por regra e história](tests/doacoes.test.js), [cenários de integração C1, C2, E1 e E2](tests/integracao.test.js) e [testes unitários das refatorações](tests/)
 - [Pipeline de integração contínua](.github/workflows/ci.yml)
 
 ## Como rodar sem Supabase
@@ -84,7 +89,7 @@ Após `accepting connections`, execute:
 DATABASE_URL=postgresql://postgres@127.0.0.1:54330/pratocheio_testes npm test
 ```
 
-A suíte usa PostgreSQL real e cria o schema necessário. O CI faz o mesmo com Node.js 22 e PostgreSQL 16; os testes não usam SQLite em memória.
+A suíte usa PostgreSQL real e cria o schema necessário. Os arquivos de teste rodam um de cada vez (`vitest.config.js`), porque todos limpam o mesmo banco. O CI faz o mesmo com Node.js 22 e PostgreSQL 16 e, depois dos testes, sobe o servidor e confere `/api/saude`; os testes não usam SQLite em memória.
 
 ### Execuções seguintes
 
@@ -154,17 +159,23 @@ Uma história só é considerada pronta quando todas as condições abaixo forem
 - O CI do Pull Request está verde, e outro integrante do grupo revisou e aprovou as alterações.
 - O Pull Request foi integrado à `main` após a aprovação e o CI verde.
 
-## Estado da iteração 2
+## Estado atual (integração da Unidade 3)
 
-Implementados: publicar, listar e aceitar doações; acompanhar por ID; expirar disponíveis às 22h de São Paulo no dia da validade; informar e validar janela de coleta; persistir em PostgreSQL. Os critérios e os testes correspondentes estão em [docs/projeto.md](docs/projeto.md#histórias-de-usuário).
+Implementados e integrados na `main`: publicar, listar e aceitar doações; acompanhar por ID; expirar disponíveis às 22h de São Paulo no dia da validade; informar e validar janela de coleta; confirmar retirada (HU04.4); persistir em PostgreSQL. As quatro refatorações da Unidade 3 estão em [docs/refatoracoes.md](docs/refatoracoes.md).
 
-Autenticação, credenciamento sanitário e liberação após não retirada ficaram fora do incremento da iteração 2. A confirmação de retirada foi implementada posteriormente, na HU04.4, descrita na seção seguinte. O aviso de expiração ao doador funciona apenas no navegador que publicou a doação, por `localStorage` e atualização das listas; não há envio externo nem agendador.
+A branch `integracao/unidade-3` comprovou o sistema como um todo com PostgreSQL 16 local: `npm ci`, `npm run db:migrar`, `npm start` e `/api/saude` respondendo `{ "ok": true }`, e a suíte completa (105 testes) passando no banco exclusivo de testes. As saídas e as capturas da interface estão em [docs/evidencias/](docs/evidencias/). A revisão da validação encontrou o aceite gravando "ONG" quando o corpo vinha sem o nome da ONG; isso foi corrigido e agora a API responde 400. Os cenários C1 (fluxo completo), C2 (expiração), E1 (segunda ONG) e E2 (fora da janela) estão em [tests/integracao.test.js](tests/integracao.test.js).
 
-A entrega exige um vídeo de 5 a 8 minutos com todos os integrantes, o branch `entrega-2` representando a versão entregue e os envios individuais no Teams. O roteiro existente em `docs/demo.md` é um modelo anterior de três minutos e deve ser adaptado à duração e ao conteúdo exigidos. Esta orientação não registra o andamento da gravação ou dos envios da equipe.
+A [validação](docs/validacao.md) confronta os seis critérios de aceite da Unidade 1 com o produto: dois atendem, três atendem parcialmente e um não atende. Autenticação, credenciamento sanitário e liberação automática quando a ONG não retira não foram implementados. O aviso de expiração ao doador funciona apenas no navegador que publicou a doação, por `localStorage` e atualização das listas; não há envio externo nem agendador.
+
+O [roteiro da demo](docs/demo.md) tem a preparação e os passos para apresentar o produto em 3 minutos. A [retrospectiva 3](docs/retrospectivas/3.md) e o documento de [integração](docs/integracao.md) registram como as branches foram integradas.
+
+### Histórico: estado da iteração 2
+
+Na iteração 2 estavam implementados publicar, listar e aceitar doações; acompanhar por ID; expiração às 22h; janela de coleta; persistência em PostgreSQL. Os critérios e os testes correspondentes estão em [docs/projeto.md](docs/projeto.md#histórias-de-usuário). A entrega exigia um vídeo de 5 a 8 minutos com todos os integrantes, o branch `entrega-2` representando a versão entregue e os envios individuais no Teams.
 
 ## Incremento do encontro de 04/11
 
-A [HU04.4 — Confirmar retirada](docs/historia-confirmar-retirada.md) foi implementada na branch `entrega-04/11`. No modo ONG, informe o mesmo nome usado no aceite e selecione **Confirmar retirada** no acompanhamento. A confirmação exige uma doação aceita, dentro da validade e dos limites da janela de coleta. O acompanhamento passa a mostrar `retirada`, a ONG e o horário em São Paulo.
+A [HU04.4, confirmar retirada](docs/historia-confirmar-retirada.md), foi implementada na branch `entrega-04/11` e integrada à `main` pelo PR #20. No modo ONG, informe o mesmo nome usado no aceite e selecione **Confirmar retirada** no acompanhamento. A confirmação exige uma doação aceita, dentro da validade e dos limites da janela de coleta. O acompanhamento passa a mostrar `retirada`, a ONG e o horário em São Paulo. O cenário C1 de [tests/integracao.test.js](tests/integracao.test.js) percorre esse passo junto com o resto do fluxo.
 
 Execute `npm run db:migrar` com o banco da aplicação antes de usar o incremento, ou inicie o servidor, que aplica o schema automaticamente. A atualização adiciona `retirada_em TIMESTAMPTZ` sem apagar dados. A API recebe `POST /api/doacoes/:id/retirar` com `{ "ong": "Nome da ONG" }`; o horário é definido pelo servidor. O projeto continua sem autenticação: o nome informado não comprova a identidade da ONG.
 

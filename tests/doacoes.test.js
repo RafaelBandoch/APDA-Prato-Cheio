@@ -397,6 +397,36 @@ describe('aceitar uma doação', () => {
     expect(res.body.erro).toMatch(/ong é obrigat/i);
   });
 
+  it('recusa aceitar quando o corpo não traz o campo ong', async () => {
+    const doacao = await publicar();
+
+    const res = await request(app)
+      .post(`/api/doacoes/${doacao.id}/aceitar`)
+      .send({});
+
+    expect(res.status).toBe(400);
+    expect(res.body.erro).toMatch(/ong é obrigat/i);
+
+    const acompanhamento = await request(app).get(`/api/doacoes/${doacao.id}`);
+    expect(acompanhamento.body.status).toBe('disponivel');
+    expect(acompanhamento.body.ong).toBeNull();
+  });
+
+  it('recusa aceitar quando o nome da ONG tem só espaços', async () => {
+    const doacao = await publicar();
+
+    const res = await request(app)
+      .post(`/api/doacoes/${doacao.id}/aceitar`)
+      .send({ ong: '   ' });
+
+    expect(res.status).toBe(400);
+    expect(res.body.erro).toMatch(/ong é obrigat/i);
+
+    const acompanhamento = await request(app).get(`/api/doacoes/${doacao.id}`);
+    expect(acompanhamento.body.status).toBe('disponivel');
+    expect(acompanhamento.body.ong).toBeNull();
+  });
+
   it('aceita no dia da validade antes das 22h de São Paulo', async () => {
     const criada = await request(app)
       .post('/api/doacoes')

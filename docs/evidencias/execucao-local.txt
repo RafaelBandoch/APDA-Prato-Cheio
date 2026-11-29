@@ -1,0 +1,74 @@
+# Execução local: npm ci, db:migrar, start e /api/saude
+# Data: 2026-11-28 19:53 -0300
+# Node v22.14.0, npm 10.9.2, postgres (PostgreSQL) 16.15 (Debian 16.15-1.pgdg13+2)
+# DATABASE_URL=postgresql://postgres@127.0.0.1:54329/pratocheio (contêiner prato-cheio-db)
+
+$ docker exec prato-cheio-db pg_isready -U postgres -d pratocheio
+/var/run/postgresql:5432 - accepting connections
+
+$ npm ci
+
+added 150 packages, and audited 151 packages in 4s
+
+31 packages are looking for funding
+  run `npm fund` for details
+
+11 vulnerabilities (4 moderate, 4 high, 3 critical)
+
+To address issues that do not require attention, run:
+  npm audit fix
+
+To address all issues (including breaking changes), run:
+  npm audit fix --force
+
+Run `npm audit` for details.
+npm notice
+npm notice New major version of npm available! 10.9.2 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice
+
+$ npm run db:migrar
+
+> prato-cheio@0.1.0 db:migrar
+> node --env-file-if-exists=.env --no-warnings=ExperimentalWarning -e "import('./src/db.js').then(async d=>{await d.migrar();console.log('schema criado');await d.encerrar()})"
+
+.env not found. Continuing without it.
+schema criado
+
+$ npm start   (em segundo plano)
+
+> prato-cheio@0.1.0 start
+> node --env-file-if-exists=.env --no-warnings=ExperimentalWarning src/server.js
+
+.env not found. Continuing without it.
+banco pronto
+Prato Cheio rodando em http://localhost:3000
+
+$ curl -i http://localhost:3000/api/saude
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+Content-Length: 11
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"ok":true}
+
+
+$ docker exec prato-cheio-db psql -U postgres -d pratocheio -c '\d doacoes'
+                                     Table "public.doacoes"
+    Column     |           Type           | Collation | Nullable |           Default            
+---------------+--------------------------+-----------+----------+------------------------------
+ id            | integer                  |           | not null | generated always as identity
+ tipo          | text                     |           | not null | 
+ quantidade    | text                     |           | not null | 
+ validade      | text                     |           | not null | 
+ status        | text                     |           | not null | 'disponivel'::text
+ ong           | text                     |           |          | 
+ janela_inicio | text                     |           |          | 
+ janela_fim    | text                     |           |          | 
+ criada_em     | timestamp with time zone |           | not null | now()
+ retirada_em   | timestamp with time zone |           |          | 
+Indexes:
+    "doacoes_pkey" PRIMARY KEY, btree (id)
+
