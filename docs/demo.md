@@ -107,7 +107,7 @@ Em 28/11/2026, a preparação e os passos 1 a 10 (incluindo a alternativa sem te
 
 ## Testado por
 
-Outro integrante executou este roteiro sem ajuda: **[nome]**, em **[data]**.
+Outro integrante executou este roteiro sem ajuda: **Rafael**, em **28/11/2026**.
 
 ## Capturas
 
