@@ -55,6 +55,21 @@ export async function migrar() {
     )
   `);
 
+  await obterPool().query(`
+    CREATE TABLE IF NOT EXISTS usuarios (
+      id          INTEGER PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+      nome        TEXT NOT NULL,
+      email       TEXT NOT NULL,
+      senha_hash  TEXT NOT NULL,
+      tipo        TEXT NOT NULL CHECK (tipo IN ('doador', 'ong')),
+      criado_em   TIMESTAMPTZ NOT NULL DEFAULT now()
+    )
+  `);
+  await obterPool().query(`
+    CREATE UNIQUE INDEX IF NOT EXISTS usuarios_email_unico
+    ON usuarios (lower(email))
+  `);
+
   // Colunas adicionadas após a criação inicial — idempotente.
   for (const col of ['janela_inicio', 'janela_fim']) {
     await obterPool().query(`
@@ -66,6 +81,7 @@ export async function migrar() {
 
 /** Apaga todos os dados. Usado pelos testes. */
 export async function limparBanco() {
+  await obterPool().query('DELETE FROM usuarios');
   await obterPool().query('DELETE FROM doacoes');
 }
 

@@ -15,6 +15,26 @@ export async function inserir({ tipo, quantidade, validade, janela_inicio = null
   return rows[0];
 }
 
+/** Insere um usuário; senhaHash deve ser um hash, nunca a senha em texto puro. */
+export async function inserirUsuario({ nome, email, senhaHash, tipo }) {
+  const { rows } = await query(
+    `INSERT INTO usuarios (nome, email, senha_hash, tipo)
+     VALUES ($1, lower(btrim($2)), $3, $4)
+     RETURNING *`,
+    [nome, email, senhaHash, tipo],
+  );
+  return rows[0];
+}
+
+/** Busca um usuário pelo e-mail, sem diferenciar maiúsculas e espaços externos. */
+export async function buscarUsuarioPorEmail(email) {
+  const { rows } = await query(
+    'SELECT * FROM usuarios WHERE lower(email) = lower(btrim($1))',
+    [email],
+  );
+  return rows[0];
+}
+
 /**
  * Devolve apenas as doações com status 'disponivel'.
  * Não inclui doações expiradas (status = 'expirada').
