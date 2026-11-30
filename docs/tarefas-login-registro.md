@@ -22,6 +22,21 @@ Este arquivo divide o trabalho futuro entre quatro integrantes. O sistema de log
 
 **Dependência:** utilizar o schema e as operações de persistência entregues pelo Integrante 1.
 
+**Contrato implementado:** regras em `src/auth.js`, rotas em `src/app.js`. Erros seguem o formato `{ "erro": "mensagem" }`.
+
+| Rota | Corpo | Sucesso | Erros |
+| --- | --- | --- | --- |
+| `POST /api/auth/cadastro` | `{ nome, email, senha, tipo }` | `201 { usuario }` e abre a sessão | `400` dados inválidos, `409` e-mail já cadastrado |
+| `POST /api/auth/login` | `{ email, senha }` | `200 { usuario }` e abre a sessão | `400` dados ausentes, `401` credenciais incorretas |
+| `POST /api/auth/logout` | — | `204` | — |
+| `GET /api/auth/sessao` | — | `200 { usuario }` | `401` sem sessão válida |
+
+- `usuario` é `{ id, nome, email, tipo, criado_em }`; a senha e o hash nunca saem na resposta.
+- `tipo` é `doador` ou `ong`; a senha tem de 8 a 200 caracteres.
+- Senha armazenada como hash scrypt (`node:crypto`, sem dependência nova).
+- Sessão: cookie `sessao`, `HttpOnly` e `SameSite=Lax`, válido por 7 dias. O navegador envia o cookie sozinho, então a interface não guarda nada em `localStorage`. O banco guarda só o SHA-256 do token, na tabela `sessoes`.
+- Para o Integrante 4: `auth.usuarioDaSessao(tokenDaSessao(req))` devolve o usuário autenticado ou `undefined` (`tokenDaSessao` é exportada por `src/app.js`).
+
 **Conclusão:** os endpoints passam nos testes de API executados pelo CI e não expõem dados sensíveis.
 
 ## Integrante 3 — Telas e experiência de uso

@@ -1,5 +1,6 @@
 import express from 'express';
 import * as doacoes from './doacoes.js';
+import * as auth from './auth.js';
 
 function tratarErros(handler, statusDoErro = () => 400) {
   return async (req, res) => {
@@ -11,6 +12,33 @@ function tratarErros(handler, statusDoErro = () => 400) {
   };
 }
 
+const COOKIE_SESSAO = 'sessao';
+
+function opcoesDoCookie() {
+  return {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    path: '/',
+  };
+}
+
+/** Lê o token de sessão do cabeçalho Cookie da requisição. */
+export function tokenDaSessao(req) {
+  for (const par of (req.headers.cookie ?? '').split(';')) {
+    const [nome, ...valor] = par.trim().split('=');
+    if (nome === COOKIE_SESSAO) return valor.join('=');
+  }
+  return undefined;
+}
+
+function iniciarSessao(res, status, { usuario, token }) {
+  res.cookie(COOKIE_SESSAO, token, { ...opcoesDoCookie(), maxAge: auth.DURACAO_SESSAO_MS });
+  res.status(status).json({ usuario });
+}
+
+const statusDeAuth = erro => erro.status ?? 500;
+
 export function criarApp() {
   const app = express();
   app.use(express.json());
@@ -18,6 +46,26 @@ export function criarApp() {
 
   // Verificação de saúde: usada pelo CI para provar que a aplicação sobe.
   app.get('/api/saude', (req, res) => res.json({ ok: true }));
+
+  app.post('/api/auth/cadastro', tratarErros(async (req, res) => {
+    iniciarSessao(res, 201, await auth.cadastrar(req.body));
+  }, statusDeAuth));
+
+  app.post('/api/auth/login', tratarErros(async (req, res) => {
+    iniciarSessao(res, 200, await auth.entrar(req.body));
+  }, statusDeAuth));
+
+  app.post('/api/auth/logout', tratarErros(async (req, res) => {
+    await auth.sair(tokenDaSessao(req));
+    res.clearCookie(COOKIE_SESSAO, opcoesDoCookie());
+    res.status(204).end();
+  }, statusDeAuth));
+
+  app.get('/api/auth/sessao', tratarErros(async (req, res) => {
+    const usuario = await auth.usuarioDaSessao(tokenDaSessao(req));
+    if (!usuario) return res.status(401).json({ erro: 'não autenticado' });
+    res.json({ usuario });
+  }, statusDeAuth));
 
   app.get('/api/doacoes', tratarErros(async (req, res) => {
     res.json(await doacoes.listarDisponiveis());
