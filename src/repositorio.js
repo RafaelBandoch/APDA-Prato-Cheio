@@ -5,12 +5,16 @@ import { query } from './db.js';
 
 /**
  * Insere uma nova doação e devolve a linha criada.
- * Aceita opcionalmente janela_inicio e janela_fim (ISO 8601) para a Regra HU03.
+ * Aceita opcionalmente janela_inicio e janela_fim (ISO 8601) para a Regra HU03
+ * e doador_id (id da conta que publicou).
  */
-export async function inserir({ tipo, quantidade, validade, janela_inicio = null, janela_fim = null }) {
+export async function inserir({
+  tipo, quantidade, validade, janela_inicio = null, janela_fim = null, doador_id = null,
+}) {
   const { rows } = await query(
-    'INSERT INTO doacoes (tipo, quantidade, validade, janela_inicio, janela_fim) VALUES ($1, $2, $3, $4, $5) RETURNING *',
-    [tipo, quantidade, validade, janela_inicio, janela_fim],
+    `INSERT INTO doacoes (tipo, quantidade, validade, janela_inicio, janela_fim, doador_id)
+     VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
+    [tipo, quantidade, validade, janela_inicio, janela_fim, doador_id],
   );
   return rows[0];
 }
@@ -43,13 +47,17 @@ export async function inserirSessao({ tokenHash, usuarioId, expiraEm }) {
   );
 }
 
-/** Devolve o usuário dono da sessão, se ela existir e não tiver expirado. */
-export async function buscarUsuarioPorSessao(tokenHash) {
+/**
+ * Devolve o usuário dono da sessão, se ela existir e não tiver expirado em `agora`.
+ * `agora` vem da aplicação, o mesmo relógio que calculou expira_em em inserirSessao;
+ * comparar com o now() do banco misturaria dois relógios.
+ */
+export async function buscarUsuarioPorSessao(tokenHash, agora = new Date()) {
   const { rows } = await query(
     `SELECT u.* FROM sessoes s
      JOIN usuarios u ON u.id = s.usuario_id
-     WHERE s.token_hash = $1 AND s.expira_em > now()`,
-    [tokenHash],
+     WHERE s.token_hash = $1 AND s.expira_em > $2`,
+    [tokenHash, agora],
   );
   return rows[0];
 }
@@ -94,21 +102,23 @@ export async function buscarPorId(id) {
  */
 export async function aceitar(id, ong) {
   const { rows } = await query(
-    "UPDATE doacoes SET status = 'aceita', ong = $1 WHERE id = $2 AND status = 'disponivel' RETURNING *",
-    [ong, id],
+    `UPDATE doacoes SET status = 'aceita', ong = $1, ong_id = $2
+     WHERE id = $3 AND status = 'disponivel' RETURNING *`,
+    [ong.nome, ong.id, id],
   );
   return rows[0];
 }
 
-export async function confirmarRetirada(id, ong, agora) {
+/** Confirma a retirada; só a conta de ONG que aceitou (ongId) consegue. */
+export async function confirmarRetirada(id, ongId, agora) {
   const { rows } = await query(`
     UPDATE doacoes SET status = 'retirada', retirada_em = $3::timestamptz
-    WHERE id = $1 AND status = 'aceita' AND ong = $2
+    WHERE id = $1 AND status = 'aceita' AND ong_id = $2
       AND ($3::timestamptz AT TIME ZONE 'America/Sao_Paulo') < validade::date + TIME '22:00'
       AND (NULLIF(janela_inicio, '') IS NULL OR $3::timestamptz >= NULLIF(janela_inicio, '')::timestamptz)
       AND (NULLIF(janela_fim, '') IS NULL OR $3::timestamptz <= NULLIF(janela_fim, '')::timestamptz)
     RETURNING *
-  `, [id, ong, agora])
+  `, [id, ongId, agora])
   return rows[0]
 }
 

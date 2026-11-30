@@ -161,7 +161,7 @@
     <legend>Aceitar e retirar doação</legend>
     <label for="ong">Nome da ONG</label>
     <input id="ong" readonly aria-describedby="ajudaOng">
-    <p id="ajudaOng" class="ajuda">O nome enviado é o da conta autenticada.</p>
+    <p id="ajudaOng" class="ajuda">O aceite e a retirada ficam registrados na conta autenticada.</p>
     <h2>Doações disponíveis</h2>
     <ul id="lista"></ul>
   </fieldset>
@@ -352,7 +352,7 @@
         botao.onclick = () => realizarAcao(
           botao,
           `/api/doacoes/${d.id}/aceitar`,
-          { ong: document.getElementById('ong').value },
+          {},
           'Doação aceita com sucesso!'
         );
         li.appendChild(botao);
@@ -393,7 +393,8 @@
           horario.textContent = `Retirada confirmada em ${new Date(d.retirada_em).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })} (São Paulo)`
           li.appendChild(horario)
         }
-        if (d.status === 'aceita' && sessaoAtual?.tipo === 'ong') {
+        // Só a conta de ONG que aceitou pode confirmar (o servidor também confere).
+        if (d.status === 'aceita' && sessaoAtual?.tipo === 'ong' && d.ong_id === sessaoAtual.id) {
           const botao = document.createElement('button')
           botao.type = 'button'
           botao.textContent = 'Confirmar retirada'
@@ -402,7 +403,7 @@
             const confirmou = await realizarAcao(
               botao,
               `/api/doacoes/${d.id}/retirar`,
-              { ong: document.getElementById('ong').value },
+              {},
               'Retirada confirmada com sucesso!'
             )
             if (!confirmou) await atualizarListas()

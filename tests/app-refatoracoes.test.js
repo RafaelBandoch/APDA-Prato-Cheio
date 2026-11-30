@@ -13,6 +13,13 @@ const doacoes = vi.hoisted(() => ({
 
 vi.mock('../src/doacoes.js', () => doacoes);
 
+// Sessão simulada: estes testes olham só o tratamento de erros das rotas.
+const ONG = { id: 7, nome: 'ONG Esperança', tipo: 'ong' };
+vi.mock('../src/auth.js', () => ({
+  DURACAO_SESSAO_MS: 1000,
+  usuarioDaSessao: vi.fn(async token => (token === 'valido' ? ONG : undefined)),
+}));
+
 import { criarApp } from '../src/app.js';
 
 const app = criarApp();
@@ -44,9 +51,10 @@ describe('respostas de erro das rotas', () => {
 
     const resposta = await request(app)
       .post('/api/doacoes/1/retirar')
-      .send({ ong: 'ONG Esperança' });
+      .set('Cookie', 'sessao=valido');
 
     expect(resposta.status).toBe(404);
     expect(resposta.body).toEqual({ erro: 'doação não encontrada' });
+    expect(doacoes.confirmarRetirada).toHaveBeenCalledWith('1', ONG);
   });
 });

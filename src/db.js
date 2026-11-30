@@ -85,6 +85,15 @@ export async function migrar() {
     `);
   }
   await obterPool().query('ALTER TABLE doacoes ADD COLUMN IF NOT EXISTS retirada_em TIMESTAMPTZ')
+
+  // Quem publicou e qual ONG aceitou, pela conta da sessão (não pelo nome digitado).
+  // ON DELETE SET NULL: apagar uma conta não apaga o histórico da doação.
+  for (const col of ['doador_id', 'ong_id']) {
+    await obterPool().query(`
+      ALTER TABLE doacoes ADD COLUMN IF NOT EXISTS ${col}
+        INTEGER REFERENCES usuarios (id) ON DELETE SET NULL
+    `);
+  }
 }
 
 /** Apaga todos os dados. Usado pelos testes. */

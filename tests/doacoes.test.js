@@ -4,10 +4,15 @@ import { criarApp } from '../src/app.js';
 import { migrar, limparBanco, encerrar } from '../src/db.js';
 import * as repositorio from '../src/repositorio.js';
 import { buscarPorId, expirarVencidas } from '../src/doacoes.js';
+import { cadastrarConta, criarContas } from './apoio/contas.js';
 
 const app = criarApp();
+// Publicar exige conta de doador; aceitar e retirar exigem conta de ONG.
+const contas = criarContas(app);
 
 beforeEach(() => {
+  // Cada teste limpa o banco (e as contas), então começa sem contas em cache.
+  contas.esquecer();
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date('2026-08-01T15:00:00Z'));
 });
@@ -40,7 +45,7 @@ describe('publicar e listar doações', () => {
   });
 
   it('mostra a doação publicada na lista de disponíveis', async () => {
-    await request(app)
+    await (await contas.doador())
       .post('/api/doacoes')
       .send({ tipo: 'Sopa', quantidade: '10 porções', validade: '2026-08-01' });
 
@@ -51,7 +56,7 @@ describe('publicar e listar doações', () => {
   });
 
   it('recusa data passada sem gravar no banco', async () => {
-    const res = await request(app).post('/api/doacoes')
+    const res = await (await contas.doador()).post('/api/doacoes')
       .send({ tipo: 'Sopa', quantidade: '2 porções', validade: '2026-07-31' });
     expect(res.status).toBe(400);
     expect(res.body.erro).toMatch(/hoje ou uma data futura/);
@@ -59,7 +64,7 @@ describe('publicar e listar doações', () => {
   });
 
   it.each(['2026-02-30', '2026-13-01', '01/08/2026', 'inválida', 123, {}])('recusa validade inválida: %j', async validade => {
-    const res = await request(app).post('/api/doacoes')
+    const res = await (await contas.doador()).post('/api/doacoes')
       .send({ tipo: 'Sopa', quantidade: '2 porções', validade });
     expect(res.status).toBe(400);
     expect(res.body.erro).toMatch(/data de validade válida/);
@@ -67,20 +72,20 @@ describe('publicar e listar doações', () => {
 
   it('aceita hoje no fuso de São Paulo mesmo quando UTC já mudou de dia', async () => {
     vi.setSystemTime(new Date('2026-08-02T01:00:00Z'));
-    const res = await request(app).post('/api/doacoes')
+    const res = await (await contas.doador()).post('/api/doacoes')
       .send({ tipo: 'Sopa', quantidade: '2 porções', validade: '2026-08-01' });
     expect(res.status).toBe(201);
   });
 
   it('recusa ontem após a meia-noite de São Paulo', async () => {
     vi.setSystemTime(new Date('2026-08-02T03:00:00Z'));
-    const res = await request(app).post('/api/doacoes')
+    const res = await (await contas.doador()).post('/api/doacoes')
       .send({ tipo: 'Sopa', quantidade: '2 porções', validade: '2026-08-01' });
     expect(res.status).toBe(400);
   });
 
   it('recusa doação sem os campos obrigatórios', async () => {
-    const res = await request(app)
+    const res = await (await contas.doador())
       .post('/api/doacoes')
       .send({ tipo: 'Sopa' });
 
@@ -89,7 +94,7 @@ describe('publicar e listar doações', () => {
   });
 
   it('devolve a doação criada com status disponível', async () => {
-    const res = await request(app)
+    const res = await (await contas.doador())
       .post('/api/doacoes')
       .send({ tipo: 'Arroz', quantidade: '5 kg', validade: '2026-09-10' });
 
@@ -103,7 +108,7 @@ describe('publicar e listar doações', () => {
   });
 
   it('persiste a janela de coleta informada pelo doador', async () => {
-    const res = await request(app)
+    const res = await (await contas.doador())
       .post('/api/doacoes')
       .send({
         tipo: 'Arroz',
@@ -119,7 +124,7 @@ describe('publicar e listar doações', () => {
   });
 
   it('recusa doação sem o tipo', async () => {
-    const res = await request(app)
+    const res = await (await contas.doador())
       .post('/api/doacoes')
       .send({ quantidade: '10 porções', validade: '2026-08-01' });
 
@@ -128,7 +133,7 @@ describe('publicar e listar doações', () => {
   });
 
   it('recusa doação sem a validade', async () => {
-    const res = await request(app)
+    const res = await (await contas.doador())
       .post('/api/doacoes')
       .send({ tipo: 'Sopa', quantidade: '10 porções' });
 
@@ -137,7 +142,7 @@ describe('publicar e listar doações', () => {
   });
 
   it('recusa doação sem a quantidade', async () => {
-    const res = await request(app)
+    const res = await (await contas.doador())
       .post('/api/doacoes')
       .send({ tipo: 'Sopa', validade: '2026-08-01' });
 
@@ -146,7 +151,7 @@ describe('publicar e listar doações', () => {
   });
 
   it('recusa doação com campos em branco', async () => {
-    const res = await request(app)
+    const res = await (await contas.doador())
       .post('/api/doacoes')
       .send({ tipo: '', quantidade: '', validade: '' });
 
@@ -155,7 +160,7 @@ describe('publicar e listar doações', () => {
   });
 
   it('publica sempre como disponível, mesmo se enviar status e ONG', async () => {
-    const res = await request(app)
+    const res = await (await contas.doador())
       .post('/api/doacoes')
       .send({
         tipo: 'Sopa',
@@ -171,7 +176,7 @@ describe('publicar e listar doações', () => {
   });
 
   it('não grava a doação recusada', async () => {
-    await request(app)
+    await (await contas.doador())
       .post('/api/doacoes')
       .send({ tipo: 'Sopa' });
 
@@ -187,10 +192,10 @@ describe('publicar e listar doações', () => {
   });
 
   it('lista as doações na ordem em que foram publicadas', async () => {
-    await request(app)
+    await (await contas.doador())
       .post('/api/doacoes')
       .send({ tipo: 'Sopa', quantidade: '10 porções', validade: '2026-08-01' });
-    await request(app)
+    await (await contas.doador())
       .post('/api/doacoes')
       .send({ tipo: 'Feijão', quantidade: '3 kg', validade: '2026-10-15' });
 
@@ -204,7 +209,7 @@ describe('publicar e listar doações', () => {
   it('expira disponíveis às 22h de São Paulo e preserva aceitas e futuras', async () => {
     vi.setSystemTime(new Date('2026-07-31T15:00:00Z'));
     const publicar = async validade => {
-      const res = await request(app)
+      const res = await (await contas.doador())
         .post('/api/doacoes')
         .send({ tipo: 'Sopa', quantidade: '2 porções', validade });
       return res.body;
@@ -213,9 +218,8 @@ describe('publicar e listar doações', () => {
     const vencida = await publicar('2026-08-01');
     const futura = await publicar('2026-08-02');
     const aceita = await publicar('2026-08-01');
-    await request(app)
-      .post(`/api/doacoes/${aceita.id}/aceitar`)
-      .send({ ong: 'ONG Esperança' });
+    await (await contas.ong('ONG Esperança'))
+      .post(`/api/doacoes/${aceita.id}/aceitar`);
 
     vi.setSystemTime(new Date('2026-08-02T00:59:59Z'));
     expect(await expirarVencidas()).toEqual([]);
@@ -241,7 +245,7 @@ describe('aceitar uma doação', () => {
   });
 
   async function publicar() {
-    const res = await request(app)
+    const res = await (await contas.doador())
       .post('/api/doacoes')
       .send({ tipo: 'Pão', quantidade: '20 unidades', validade: '2026-08-02' });
     return res.body;
@@ -250,9 +254,8 @@ describe('aceitar uma doação', () => {
   it('marca a doação como aceita pela ONG', async () => {
     const doacao = await publicar();
 
-    const res = await request(app)
-      .post(`/api/doacoes/${doacao.id}/aceitar`)
-      .send({ ong: 'ONG Esperança' });
+    const res = await (await contas.ong('ONG Esperança'))
+      .post(`/api/doacoes/${doacao.id}/aceitar`);
 
     expect(res.status).toBe(200);
     expect(res.body.status).toBe('aceita');
@@ -260,7 +263,7 @@ describe('aceitar uma doação', () => {
   });
 
   it('recusa aceitar antes do início da janela de coleta', async () => {
-    const resCriacao = await request(app)
+    const resCriacao = await (await contas.doador())
       .post('/api/doacoes')
       .send({
         tipo: 'Pão',
@@ -270,16 +273,15 @@ describe('aceitar uma doação', () => {
         janela_fim: '2026-08-01T17:00:00.000Z',
       });
 
-    const resAceite = await request(app)
-      .post(`/api/doacoes/${resCriacao.body.id}/aceitar`)
-      .send({ ong: 'ONG Esperança' });
+    const resAceite = await (await contas.ong('ONG Esperança'))
+      .post(`/api/doacoes/${resCriacao.body.id}/aceitar`);
 
     expect(resAceite.status).toBe(400);
     expect(resAceite.body.erro).toMatch(/fora da janela de coleta/);
   });
 
   it('aceita dentro da janela de coleta', async () => {
-    const resCriacao = await request(app)
+    const resCriacao = await (await contas.doador())
       .post('/api/doacoes')
       .send({
         tipo: 'Pão',
@@ -289,9 +291,8 @@ describe('aceitar uma doação', () => {
         janela_fim: '2026-08-01T16:00:00.000Z',
       });
 
-    const resAceite = await request(app)
-      .post(`/api/doacoes/${resCriacao.body.id}/aceitar`)
-      .send({ ong: 'ONG Esperança' });
+    const resAceite = await (await contas.ong('ONG Esperança'))
+      .post(`/api/doacoes/${resCriacao.body.id}/aceitar`);
 
     expect(resAceite.status).toBe(200);
     expect(resAceite.body.status).toBe('aceita');
@@ -300,9 +301,8 @@ describe('aceitar uma doação', () => {
   it('remove a doação da lista de disponíveis depois de aceita', async () => {
     const doacao = await publicar();
 
-    await request(app)
-      .post(`/api/doacoes/${doacao.id}/aceitar`)
-      .send({ ong: 'ONG Esperança' });
+    await (await contas.ong('ONG Esperança'))
+      .post(`/api/doacoes/${doacao.id}/aceitar`);
 
     const res = await request(app).get('/api/doacoes');
     expect(res.status).toBe(200);
@@ -312,13 +312,11 @@ describe('aceitar uma doação', () => {
   it('recusa aceitar uma doação que já foi aceita por outra ONG', async () => {
     const doacao = await publicar();
 
-    await request(app)
-      .post(`/api/doacoes/${doacao.id}/aceitar`)
-      .send({ ong: 'ONG A' });
+    await (await contas.ong('ONG A'))
+      .post(`/api/doacoes/${doacao.id}/aceitar`);
 
-    const res = await request(app)
-      .post(`/api/doacoes/${doacao.id}/aceitar`)
-      .send({ ong: 'ONG B' });
+    const res = await (await contas.ong('ONG B'))
+      .post(`/api/doacoes/${doacao.id}/aceitar`);
 
     expect(res.status).toBe(400);
     expect(res.body.erro).toMatch(/já foi aceita/i);
@@ -327,9 +325,8 @@ describe('aceitar uma doação', () => {
   it('mostra a doação aceita no acompanhamento com status aceita', async () => {
     const doacao = await publicar();
 
-    await request(app)
-      .post(`/api/doacoes/${doacao.id}/aceitar`)
-      .send({ ong: 'ONG Esperança' });
+    await (await contas.ong('ONG Esperança'))
+      .post(`/api/doacoes/${doacao.id}/aceitar`);
 
     const res = await request(app).get('/api/doacoes/todas');
     expect(res.status).toBe(200);
@@ -341,9 +338,8 @@ describe('aceitar uma doação', () => {
   it('mantém tipo, quantidade e validade depois de aceita', async () => {
     const doacao = await publicar();
 
-    const res = await request(app)
-      .post(`/api/doacoes/${doacao.id}/aceitar`)
-      .send({ ong: 'ONG Esperança' });
+    const res = await (await contas.ong('ONG Esperança'))
+      .post(`/api/doacoes/${doacao.id}/aceitar`);
 
     expect(res.status).toBe(200);
     expect(res.body.tipo).toBe('Pão');
@@ -355,9 +351,8 @@ describe('aceitar uma doação', () => {
     const aceita = await publicar();
     const disponivel = await publicar();
 
-    await request(app)
-      .post(`/api/doacoes/${aceita.id}/aceitar`)
-      .send({ ong: 'ONG Esperança' });
+    await (await contas.ong('ONG Esperança'))
+      .post(`/api/doacoes/${aceita.id}/aceitar`);
 
     const res = await request(app).get('/api/doacoes/todas');
     expect(res.status).toBe(200);
@@ -369,88 +364,70 @@ describe('aceitar uma doação', () => {
   });
 
   it('recusa aceitar uma doação que não existe', async () => {
-    const res = await request(app)
-      .post('/api/doacoes/9999/aceitar')
-      .send({ ong: 'ONG Esperança' });
+    const res = await (await contas.ong('ONG Esperança'))
+      .post('/api/doacoes/9999/aceitar');
 
     expect(res.status).toBe(400);
     expect(res.body.erro).toMatch(/não encontrada/i);
   });
 
   it('recusa aceitar com um id que não é número', async () => {
-    const res = await request(app)
-      .post('/api/doacoes/abc/aceitar')
-      .send({ ong: 'ONG Esperança' });
+    const res = await (await contas.ong('ONG Esperança'))
+      .post('/api/doacoes/abc/aceitar');
 
     expect(res.status).toBe(400);
     expect(res.body.erro).toMatch(/não encontrada/i);
   });
 
-  it('recusa aceitar sem informar a ONG', async () => {
+  it('recusa aceitar sem sessão, mesmo informando o nome da ONG', async () => {
     const doacao = await publicar();
 
     const res = await request(app)
       .post(`/api/doacoes/${doacao.id}/aceitar`)
-      .send({ ong: '' });
+      .send({ ong: 'ONG Esperança' });
 
-    expect(res.status).toBe(400);
-    expect(res.body.erro).toMatch(/ong é obrigat/i);
-  });
-
-  it('recusa aceitar quando o corpo não traz o campo ong', async () => {
-    const doacao = await publicar();
-
-    const res = await request(app)
-      .post(`/api/doacoes/${doacao.id}/aceitar`)
-      .send({});
-
-    expect(res.status).toBe(400);
-    expect(res.body.erro).toMatch(/ong é obrigat/i);
+    expect(res.status).toBe(401);
 
     const acompanhamento = await request(app).get(`/api/doacoes/${doacao.id}`);
     expect(acompanhamento.body.status).toBe('disponivel');
     expect(acompanhamento.body.ong).toBeNull();
   });
 
-  it('recusa aceitar quando o nome da ONG tem só espaços', async () => {
+  it('grava o nome da conta da sessão e ignora o nome enviado no corpo', async () => {
     const doacao = await publicar();
+    const ong = await contas.ong('ONG Esperança');
 
-    const res = await request(app)
+    const res = await ong
       .post(`/api/doacoes/${doacao.id}/aceitar`)
-      .send({ ong: '   ' });
+      .send({ ong: 'ONG Impostora' });
 
-    expect(res.status).toBe(400);
-    expect(res.body.erro).toMatch(/ong é obrigat/i);
-
-    const acompanhamento = await request(app).get(`/api/doacoes/${doacao.id}`);
-    expect(acompanhamento.body.status).toBe('disponivel');
-    expect(acompanhamento.body.ong).toBeNull();
+    expect(res.status).toBe(200);
+    expect(res.body.ong).toBe('ONG Esperança');
+    expect(res.body.ong_id).toBe(ong.usuario.id);
   });
 
   it('aceita no dia da validade antes das 22h de São Paulo', async () => {
-    const criada = await request(app)
+    const criada = await (await contas.doador())
       .post('/api/doacoes')
       .send({ tipo: 'Pão', quantidade: '20 unidades', validade: '2026-08-01' });
     expect(criada.status).toBe(201);
 
     vi.setSystemTime(new Date('2026-08-02T00:59:59Z'));
-    const antes = await request(app)
-      .post(`/api/doacoes/${criada.body.id}/aceitar`)
-      .send({ ong: 'ONG Esperança' });
+    const antes = await (await contas.ong('ONG Esperança'))
+      .post(`/api/doacoes/${criada.body.id}/aceitar`);
     expect(antes.status).toBe(200);
     expect(antes.body.status).toBe('aceita');
   });
 
   it('recusa aceitar depois das 22h de São Paulo sem consulta prévia', async () => {
-    const criada = await request(app)
+    const criada = await (await contas.doador())
       .post('/api/doacoes')
       .send({ tipo: 'Pão', quantidade: '20 unidades', validade: '2026-08-01' });
     expect(criada.status).toBe(201);
 
     vi.setSystemTime(new Date('2026-08-02T01:00:00Z'));
-    const res = await request(app)
-      .post(`/api/doacoes/${criada.body.id}/aceitar`)
-      .send({ ong: 'ONG Esperança' });
+    const res = await (await contas.ong('ONG Esperança'))
+      .post(`/api/doacoes/${criada.body.id}/aceitar`);
 
     expect(res.status).toBe(400);
     expect(res.body.erro).toMatch(/expirada/i);
@@ -463,9 +440,8 @@ describe('aceitar uma doação', () => {
     const primeira = await publicar();
     const segunda = await publicar();
 
-    await request(app)
-      .post(`/api/doacoes/${primeira.id}/aceitar`)
-      .send({ ong: 'ONG Esperança' });
+    await (await contas.ong('ONG Esperança'))
+      .post(`/api/doacoes/${primeira.id}/aceitar`);
 
     const res = await request(app).get('/api/doacoes');
     expect(res.status).toBe(200);
@@ -501,7 +477,7 @@ describe('expirar doações vencidas', () => {
   });
 
   it('expira ao atualizar as listas a partir das 22h de São Paulo', async () => {
-    const criada = await request(app).post('/api/doacoes')
+    const criada = await (await contas.doador()).post('/api/doacoes')
       .send({ tipo: 'Sopa', quantidade: '5L', validade: '2026-08-01' });
     expect(criada.status).toBe(201);
 
@@ -521,7 +497,7 @@ describe('expirar doações vencidas', () => {
 
   it('a lista de disponíveis expira vencidas e preserva aceitas e futuras', async () => {
     const publicar = async validade => {
-      const res = await request(app).post('/api/doacoes')
+      const res = await (await contas.doador()).post('/api/doacoes')
         .send({ tipo: 'Sopa', quantidade: '5L', validade });
       expect(res.status).toBe(201);
       return res.body;
@@ -529,7 +505,7 @@ describe('expirar doações vencidas', () => {
     const vencida = await publicar('2026-08-01');
     const futura = await publicar('2026-08-02');
     const aceita = await publicar('2026-08-01');
-    const aceite = await request(app).post(`/api/doacoes/${aceita.id}/aceitar`).send({ ong: 'ONG A' });
+    const aceite = await (await contas.ong('ONG A')).post(`/api/doacoes/${aceita.id}/aceitar`);
     expect(aceite.status).toBe(200);
 
     vi.setSystemTime(new Date('2026-08-02T01:00:00Z'));
@@ -553,7 +529,7 @@ describe('acompanhar doação por id', () => {
   });
 
   async function publicar(validade = '2026-08-02') {
-    const res = await request(app)
+    const res = await (await contas.doador())
       .post('/api/doacoes')
       .send({ tipo: 'Leite', quantidade: '3L', validade });
     expect(res.status).toBe(201);
@@ -572,9 +548,8 @@ describe('acompanhar doação por id', () => {
 
   it('mostra o status aceita depois do aceite', async () => {
     const doacao = await publicar();
-    await request(app)
-      .post(`/api/doacoes/${doacao.id}/aceitar`)
-      .send({ ong: 'ONG Esperança' });
+    await (await contas.ong('ONG Esperança'))
+      .post(`/api/doacoes/${doacao.id}/aceitar`);
 
     const res = await request(app).get(`/api/doacoes/${doacao.id}`);
     expect(res.status).toBe(200);
@@ -623,9 +598,9 @@ describe('expirar doações pela rota', () => {
   });
 
   it('devolve a lista das expiradas e uma lista vazia na segunda chamada', async () => {
-    const vencida = await request(app).post('/api/doacoes')
+    const vencida = await (await contas.doador()).post('/api/doacoes')
       .send({ tipo: 'Pão', quantidade: '10', validade: '2026-08-01' });
-    const futura = await request(app).post('/api/doacoes')
+    const futura = await (await contas.doador()).post('/api/doacoes')
       .send({ tipo: 'Pão', quantidade: '10', validade: '2026-08-02' });
 
     vi.setSystemTime(new Date('2026-08-02T01:00:00Z'));
@@ -677,34 +652,32 @@ describe('janela de coleta', () => {
   afterAll(async () => { await encerrar(); });
 
   it('aceite fora da janela de coleta retorna 400', async () => {
-    const res1 = await request(app).post('/api/doacoes').send({
+    const res1 = await (await contas.doador()).post('/api/doacoes').send({
       tipo: 'Sopa', quantidade: '5L', validade: '2030-01-01',
       janela_inicio: '2020-01-01T00:00:00Z',
       janela_fim:    '2020-01-01T01:00:00Z', // janela já passou
     });
-    const res2 = await request(app)
-      .post(`/api/doacoes/${res1.body.id}/aceitar`)
-      .send({ ong: 'ONG X' });
+    const res2 = await (await contas.ong('ONG X'))
+      .post(`/api/doacoes/${res1.body.id}/aceitar`);
 
     expect(res2.status).toBe(400);
     expect(res2.body.erro).toMatch(/janela/i);
   });
 
   it('aceite antes do início da janela retorna 400 mesmo sem fim definido', async () => {
-    const res1 = await request(app).post('/api/doacoes').send({
+    const res1 = await (await contas.doador()).post('/api/doacoes').send({
       tipo: 'Sopa', quantidade: '5L', validade: '2030-01-01',
       janela_inicio: '2030-01-01T00:00:00Z', // janela ainda não começou
     });
-    const res2 = await request(app)
-      .post(`/api/doacoes/${res1.body.id}/aceitar`)
-      .send({ ong: 'ONG X' });
+    const res2 = await (await contas.ong('ONG X'))
+      .post(`/api/doacoes/${res1.body.id}/aceitar`);
 
     expect(res2.status).toBe(400);
     expect(res2.body.erro).toMatch(/janela/i);
   });
 
   it('recusa publicar com o fim da janela antes do início', async () => {
-    const res = await request(app).post('/api/doacoes').send({
+    const res = await (await contas.doador()).post('/api/doacoes').send({
       tipo: 'Sopa', quantidade: '5L', validade: '2030-01-01',
       janela_inicio: '2030-01-01T02:00:00Z',
       janela_fim:    '2030-01-01T01:00:00Z',
@@ -716,7 +689,7 @@ describe('janela de coleta', () => {
   });
 
   it('recusa publicar com data inválida na janela', async () => {
-    const res = await request(app).post('/api/doacoes').send({
+    const res = await (await contas.doador()).post('/api/doacoes').send({
       tipo: 'Sopa', quantidade: '5L', validade: '2030-01-01',
       janela_fim: 'amanhã',
     });
@@ -726,11 +699,10 @@ describe('janela de coleta', () => {
   });
 
   it('aceite sem janela definida funciona normalmente', async () => {
-    const res1 = await request(app).post('/api/doacoes')
+    const res1 = await (await contas.doador()).post('/api/doacoes')
       .send({ tipo: 'Fruta', quantidade: '2kg', validade: '2030-01-01' });
-    const res2 = await request(app)
-      .post(`/api/doacoes/${res1.body.id}/aceitar`)
-      .send({ ong: 'ONG Y' });
+    const res2 = await (await contas.ong('ONG Y'))
+      .post(`/api/doacoes/${res1.body.id}/aceitar`);
 
     expect(res2.status).toBe(200);
     expect(res2.body.status).toBe('aceita');
@@ -742,7 +714,7 @@ describe('acompanhar doação por ID', () => {
   afterAll(async () => { await encerrar(); });
 
   it('GET /api/doacoes/:id retorna os dados da doação', async () => {
-    const criada = await request(app).post('/api/doacoes')
+    const criada = await (await contas.doador()).post('/api/doacoes')
       .send({ tipo: 'Leite', quantidade: '3L', validade: '2030-01-01' });
 
     const res = await request(app).get(`/api/doacoes/${criada.body.id}`);
@@ -762,19 +734,19 @@ describe('HU04.4 — confirmar retirada', () => {
   afterAll(async () => { await encerrar(); });
 
   const criarAceita = async (campos = {}) => {
-    const criada = await request(app).post('/api/doacoes').send({
+    const criada = await (await contas.doador()).post('/api/doacoes').send({
       tipo: 'Sopa', quantidade: '10 porções', validade: '2026-08-01', ...campos,
     });
     expect(criada.status).toBe(201);
-    const aceita = await request(app).post(`/api/doacoes/${criada.body.id}/aceitar`).send({ ong: 'ONG X' });
+    const aceita = await (await contas.ong('ONG X')).post(`/api/doacoes/${criada.body.id}/aceitar`);
     expect(aceita.status).toBe(200);
     return aceita.body;
   };
 
   it('registra retirada com horário do servidor, preserva o aceite e persiste após reconectar', async () => {
     const aceita = await criarAceita();
-    const res = await request(app).post(`/api/doacoes/${aceita.id}/retirar`)
-      .send({ ong: 'ONG X', retirada_em: '2000-01-01T00:00:00Z' });
+    const res = await (await contas.ong('ONG X')).post(`/api/doacoes/${aceita.id}/retirar`)
+      .send({ retirada_em: '2000-01-01T00:00:00Z' });
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({ status: 'retirada', ong: 'ONG X', retirada_em: '2026-08-01T15:00:00.000Z' });
     await encerrar();
@@ -782,29 +754,40 @@ describe('HU04.4 — confirmar retirada', () => {
     expect(consulta.body).toEqual(res.body);
     expect((await request(app).get('/api/doacoes/todas')).body).toContainEqual(res.body);
     expect((await request(app).get('/api/doacoes')).body).toEqual([]);
-    expect((await request(app).post(`/api/doacoes/${aceita.id}/aceitar`).send({ ong: 'ONG Y' })).status).toBe(400);
+    expect((await (await contas.ong('ONG Y')).post(`/api/doacoes/${aceita.id}/aceitar`)).status).toBe(400);
     expect((await request(app).get(`/api/doacoes/${aceita.id}`)).body).toEqual(res.body);
   });
 
-  it.each([undefined, null, '', '   ', {}, 123, ['ONG X'], 'ONG Y'])('recusa ONG inválida ou divergente: %j', async ong => {
+  it('recusa a retirada por outra conta de ONG, mesmo enviando o nome da que aceitou', async () => {
     const aceita = await criarAceita();
-    const res = await request(app).post(`/api/doacoes/${aceita.id}/retirar`).send({ ong });
+    const res = await (await contas.ong('ONG Y')).post(`/api/doacoes/${aceita.id}/retirar`)
+      .send({ ong: 'ONG X' });
+    expect(res.status).toBe(400);
+    expect(res.body.erro).toMatch(/mesma registrada no aceite/);
+    expect((await request(app).get(`/api/doacoes/${aceita.id}`)).body).toEqual(aceita);
+  });
+
+  it('recusa a retirada por outra conta de ONG com o mesmo nome', async () => {
+    // O nome não é único; a identidade é a conta (ong_id).
+    const aceita = await criarAceita();
+    const homonima = await cadastrarConta(app, 'ong', 'ONG X');
+    const res = await homonima.post(`/api/doacoes/${aceita.id}/retirar`);
     expect(res.status).toBe(400);
     expect((await request(app).get(`/api/doacoes/${aceita.id}`)).body).toEqual(aceita);
   });
 
   it.each(['disponivel', 'expirada'])('recusa doação %s sem alterar seus dados', async status => {
-    const criada = await request(app).post('/api/doacoes').send({ tipo: 'Sopa', quantidade: '1L', validade: '2026-08-01' });
+    const criada = await (await contas.doador()).post('/api/doacoes').send({ tipo: 'Sopa', quantidade: '1L', validade: '2026-08-01' });
     if (status === 'expirada') vi.setSystemTime(new Date('2026-08-02T01:00:00Z'));
     const antes = await request(app).get(`/api/doacoes/${criada.body.id}`);
     expect(antes.body.status).toBe(status);
-    const res = await request(app).post(`/api/doacoes/${criada.body.id}/retirar`).send({ ong: 'ONG X' });
+    const res = await (await contas.ong('ONG X')).post(`/api/doacoes/${criada.body.id}/retirar`);
     expect(res.status).toBe(400);
     expect((await request(app).get(`/api/doacoes/${criada.body.id}`)).body).toEqual(antes.body);
   });
 
   it.each(['0', '-1', 'abc', '1.2', '2147483648', '999999'])('recusa ID inválido ou inexistente: %s', async id => {
-    const res = await request(app).post(`/api/doacoes/${id}/retirar`).send({ ong: 'ONG X' });
+    const res = await (await contas.ong('ONG X')).post(`/api/doacoes/${id}/retirar`);
     expect(res.status).toBe(404);
     expect(res.body.erro).toMatch(/não encontrada/);
   });
@@ -816,7 +799,7 @@ describe('HU04.4 — confirmar retirada', () => {
   ])('respeita a validade às 22h de São Paulo: %s', async (agora, esperado) => {
     const aceita = await criarAceita();
     vi.setSystemTime(new Date(agora));
-    const res = await request(app).post(`/api/doacoes/${aceita.id}/retirar`).send({ ong: 'ONG X' });
+    const res = await (await contas.ong('ONG X')).post(`/api/doacoes/${aceita.id}/retirar`);
     expect(res.status).toBe(esperado);
     if (esperado === 400) expect((await request(app).get(`/api/doacoes/${aceita.id}`)).body).toEqual(aceita);
   });
@@ -830,17 +813,17 @@ describe('HU04.4 — confirmar retirada', () => {
   ])('respeita os limites independentes de coleta: %j em %s', async (campos, agora, esperado) => {
     const aceita = await criarAceita(campos);
     vi.setSystemTime(new Date(agora));
-    const res = await request(app).post(`/api/doacoes/${aceita.id}/retirar`).send({ ong: 'ONG X' });
+    const res = await (await contas.ong('ONG X')).post(`/api/doacoes/${aceita.id}/retirar`);
     expect(res.status).toBe(esperado);
     if (esperado === 400) expect((await request(app).get(`/api/doacoes/${aceita.id}`)).body).toEqual(aceita);
   });
 
   it('preserva o primeiro horário ao repetir a confirmação', async () => {
     const aceita = await criarAceita();
-    const primeira = await request(app).post(`/api/doacoes/${aceita.id}/retirar`).send({ ong: 'ONG X' });
+    const primeira = await (await contas.ong('ONG X')).post(`/api/doacoes/${aceita.id}/retirar`);
     expect(primeira.status).toBe(200);
     vi.setSystemTime(new Date('2026-08-01T16:00:00Z'));
-    const segunda = await request(app).post(`/api/doacoes/${aceita.id}/retirar`).send({ ong: 'ONG X' });
+    const segunda = await (await contas.ong('ONG X')).post(`/api/doacoes/${aceita.id}/retirar`);
     expect(segunda.status).toBe(400);
     expect(segunda.body.erro).toMatch(/já.*registrada/);
     expect((await request(app).get(`/api/doacoes/${aceita.id}`)).body).toEqual(primeira.body);
@@ -848,8 +831,9 @@ describe('HU04.4 — confirmar retirada', () => {
 
   it('somente uma confirmação simultânea altera a doação', async () => {
     const aceita = await criarAceita();
+    const ong = await contas.ong('ONG X');
     const respostas = await Promise.all(Array.from({ length: 5 }, () =>
-      request(app).post(`/api/doacoes/${aceita.id}/retirar`).send({ ong: 'ONG X' })));
+      ong.post(`/api/doacoes/${aceita.id}/retirar`)));
     expect(respostas.map(res => res.status).sort()).toEqual([200, 400, 400, 400, 400]);
     const vencedora = respostas.find(res => res.status === 200);
     expect((await request(app).get(`/api/doacoes/${aceita.id}`)).body).toEqual(vencedora.body);
@@ -860,7 +844,7 @@ describe('HU04.4 — confirmar retirada', () => {
 
   it('reaplica o schema sem apagar a retirada registrada', async () => {
     const aceita = await criarAceita();
-    const retirada = await request(app).post(`/api/doacoes/${aceita.id}/retirar`).send({ ong: 'ONG X' });
+    const retirada = await (await contas.ong('ONG X')).post(`/api/doacoes/${aceita.id}/retirar`);
     expect(retirada.status).toBe(200);
     await migrar();
     expect((await request(app).get(`/api/doacoes/${aceita.id}`)).body).toEqual(retirada.body);
@@ -879,7 +863,7 @@ describe('casos limite da HU00', () => {
   });
 
   it('recusa publicar com só a quantidade vazia e não grava', async () => {
-    const res = await request(app)
+    const res = await (await contas.doador())
       .post('/api/doacoes')
       .send({ tipo: 'Sopa', quantidade: '', validade: '2026-08-01' });
 
@@ -889,12 +873,12 @@ describe('casos limite da HU00', () => {
   });
 
   it('não troca a ONG quando uma segunda ONG tenta aceitar', async () => {
-    const { body: doacao } = await request(app)
+    const { body: doacao } = await (await contas.doador())
       .post('/api/doacoes')
       .send({ tipo: 'Pão', quantidade: '20 unidades', validade: '2026-08-02' });
-    await request(app).post(`/api/doacoes/${doacao.id}/aceitar`).send({ ong: 'Primeira ONG' });
+    await (await contas.ong('Primeira ONG')).post(`/api/doacoes/${doacao.id}/aceitar`);
 
-    await request(app).post(`/api/doacoes/${doacao.id}/aceitar`).send({ ong: 'Segunda ONG' });
+    await (await contas.ong('Segunda ONG')).post(`/api/doacoes/${doacao.id}/aceitar`);
 
     const res = await request(app).get(`/api/doacoes/${doacao.id}`);
     expect(res.body.status).toBe('aceita');
