@@ -35,6 +35,30 @@ export async function buscarUsuarioPorEmail(email) {
   return rows[0];
 }
 
+/** Registra uma sessão; tokenHash é o SHA-256 do token, nunca o token em si. */
+export async function inserirSessao({ tokenHash, usuarioId, expiraEm }) {
+  await query(
+    'INSERT INTO sessoes (token_hash, usuario_id, expira_em) VALUES ($1, $2, $3)',
+    [tokenHash, usuarioId, expiraEm],
+  );
+}
+
+/** Devolve o usuário dono da sessão, se ela existir e não tiver expirado. */
+export async function buscarUsuarioPorSessao(tokenHash) {
+  const { rows } = await query(
+    `SELECT u.* FROM sessoes s
+     JOIN usuarios u ON u.id = s.usuario_id
+     WHERE s.token_hash = $1 AND s.expira_em > now()`,
+    [tokenHash],
+  );
+  return rows[0];
+}
+
+/** Apaga a sessão (logout). */
+export async function removerSessao(tokenHash) {
+  await query('DELETE FROM sessoes WHERE token_hash = $1', [tokenHash]);
+}
+
 /**
  * Devolve apenas as doações com status 'disponivel'.
  * Não inclui doações expiradas (status = 'expirada').
