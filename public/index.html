@@ -14,9 +14,14 @@
     .marca::before { content: ''; width: 32px; height: 32px; border: 1px solid var(--green); border-radius: 50%; box-shadow: inset 0 0 0 5px var(--paper); background: #d4e8da; }
     h1 { font-family: 'Trebuchet MS', sans-serif; font-size: 1.8rem; letter-spacing: -.06rem; margin: 0; }
     header p, .ajuda { color: var(--muted); font-size: .9rem; margin: 4px 0 0; }
-    .modo { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 24px; }
-    .modo label { margin: 0; font-weight: 600; }
-    .modo select { width: 180px; background: white; }
+    .abas { display: flex; gap: 8px; }
+    .abas button { margin-top: 0; background: white; color: var(--green); border-color: var(--line); }
+    .abas button[aria-selected="true"] { background: var(--green); color: white; border-color: var(--green); }
+    .erro-form { margin: 12px 0 0; color: #991b1b; font-size: .875rem; font-weight: 600; }
+    .erro-form:empty { display: none; }
+    .sessao-ativa { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .sessao-ativa p { margin: 0; }
+    .sessao-ativa button { width: auto; margin: 0; }
     fieldset { min-width: 0; border: 1px solid var(--line); border-radius: 16px; background: white; padding: 24px; margin: 0 0 28px; }
     legend { padding: 0 8px; font-size: 1.1rem; font-weight: 700; }
     label { display: block; margin: 18px 0 6px; font-size: .875rem; font-weight: 600; }
@@ -40,7 +45,8 @@
       main { padding: 24px 16px 48px; }
       fieldset { padding: 18px; }
       h1 { font-size: 1.55rem; }
-      .modo select { width: 150px; }
+      .abas, .sessao-ativa { flex-direction: column; align-items: stretch; }
+      .sessao-ativa button { width: 100%; }
     }
     .linha-data { display: flex; gap: 8px; }
     .linha-data input { min-width: 0; }
@@ -81,17 +87,55 @@
     <div><h1>Prato Cheio</h1><p>Alimentos compartilhados. Menos desperdício.</p></div>
   </header>
 
-  <div class="modo">
+  <fieldset id="secaoConta">
+    <legend id="tituloConta">Sua conta</legend>
+    <p id="estadoConta" class="ajuda" role="status">Verificando sessão…</p>
 
-  <label for="modo">Como você participa?</label>
-  <select id="modo">
-    <option value="doador">Doador</option>
-    <option value="ong">ONG</option>
-  </select>
-  </div>
+    <div id="painelVisitante">
+      <div class="abas" role="tablist" aria-label="Entrar ou cadastrar">
+        <button type="button" id="abaLogin" role="tab" aria-selected="true" aria-controls="formLogin">Entrar</button>
+        <button type="button" id="abaCadastro" role="tab" aria-selected="false" aria-controls="formCadastro" tabindex="-1">Cadastrar</button>
+      </div>
+
+      <form id="formLogin" role="tabpanel" aria-labelledby="abaLogin">
+        <label for="loginEmail">E-mail</label>
+        <input id="loginEmail" name="email" type="email" autocomplete="username" required maxlength="200" placeholder="voce@exemplo.org">
+        <label for="loginSenha">Senha</label>
+        <input id="loginSenha" name="senha" type="password" autocomplete="current-password" required maxlength="200">
+        <p id="erroLogin" class="erro-form" role="alert"></p>
+        <button type="submit" id="entrar">Entrar</button>
+      </form>
+
+      <form id="formCadastro" role="tabpanel" aria-labelledby="abaCadastro" hidden>
+        <label for="cadastroNome">Nome</label>
+        <input id="cadastroNome" name="nome" autocomplete="name" required maxlength="200" placeholder="Seu nome ou o da ONG">
+        <p class="ajuda">Para uma ONG, use o nome da organização.</p>
+        <label for="cadastroEmail">E-mail</label>
+        <input id="cadastroEmail" name="email" type="email" autocomplete="email" required maxlength="200" placeholder="voce@exemplo.org">
+        <label for="cadastroSenha">Senha</label>
+        <input id="cadastroSenha" name="senha" type="password" autocomplete="new-password" required minlength="8" maxlength="200" aria-describedby="ajudaSenha">
+        <p id="ajudaSenha" class="ajuda">De 8 a 200 caracteres.</p>
+        <label for="cadastroTipo">Tipo de conta</label>
+        <select id="cadastroTipo" name="tipo" required>
+          <option value="doador">Doador</option>
+          <option value="ong">ONG</option>
+        </select>
+        <p id="erroCadastro" class="erro-form" role="alert"></p>
+        <button type="submit" id="cadastrar">Cadastrar</button>
+      </form>
+    </div>
+
+    <div id="painelSessao" hidden>
+      <div class="sessao-ativa">
+        <p>Olá, <strong id="nomeUsuario"></strong>. Conta de <span id="tipoUsuario"></span>.</p>
+        <button type="button" id="sair" class="secundario">Sair</button>
+      </div>
+      <p id="erroSessao" class="erro-form" role="alert"></p>
+    </div>
+  </fieldset>
 
   <form id="formPublicar">
-  <fieldset id="secaoPublicar">
+  <fieldset id="secaoPublicar" hidden>
     <legend>Publicar doação</legend>
     <p class="ajuda">Informe o alimento e o prazo para retirada.</p>
     <label for="tipo">Tipo de alimento</label>
@@ -113,10 +157,11 @@
 
   </form>
 
-  <fieldset id="secaoOng">
+  <fieldset id="secaoOng" hidden>
     <legend>Aceitar e retirar doação</legend>
     <label for="ong">Nome da ONG</label>
-    <input id="ong" value="Minha ONG">
+    <input id="ong" readonly aria-describedby="ajudaOng">
+    <p id="ajudaOng" class="ajuda">O nome enviado é o da conta autenticada.</p>
     <h2>Doações disponíveis</h2>
     <ul id="lista"></ul>
   </fieldset>
@@ -158,8 +203,38 @@
       } catch {}
     }
 
+    let sessaoAtual = null;
+
+    function tipoLegivel(tipo) {
+      return tipo === 'ong' ? 'ONG' : 'Doador';
+    }
+
+    function aplicarSessao(usuario) {
+      sessaoAtual = usuario;
+      const autenticado = Boolean(usuario);
+      document.getElementById('painelVisitante').hidden = autenticado;
+      document.getElementById('painelSessao').hidden = !autenticado;
+      document.getElementById('secaoPublicar').hidden = usuario?.tipo !== 'doador';
+      document.getElementById('secaoOng').hidden = usuario?.tipo !== 'ong';
+      const estado = document.getElementById('estadoConta');
+      if (!usuario) {
+        estado.textContent = '';
+        document.getElementById('ong').readOnly = false;
+        return;
+      }
+      document.getElementById('nomeUsuario').textContent = usuario.nome;
+      document.getElementById('tipoUsuario').textContent = tipoLegivel(usuario.tipo);
+      estado.textContent = `Sessão ativa como ${tipoLegivel(usuario.tipo)}.`;
+      document.getElementById('erroSessao').textContent = '';
+      if (usuario.tipo === 'ong') {
+        const ong = document.getElementById('ong');
+        ong.value = usuario.nome;
+        ong.readOnly = true;
+      }
+    }
+
     function avisarExpiradas(doacoes) {
-      if (document.getElementById('modo').value !== 'doador') return;
+      if (sessaoAtual?.tipo !== 'doador') return;
       let notificou = false;
       for (const doacao of doacoes) {
         if (doacao.status !== 'expirada' || doacoesDoDoador[doacao.id] !== false) continue;
@@ -194,8 +269,13 @@
       } catch {
         throw new Error('Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.');
       }
+      if (res.status === 204) return null;
       const dados = await res.json().catch(() => null);
-      if (!res.ok) throw new Error(dados?.erro || 'Não foi possível concluir a solicitação. Tente novamente.');
+      if (!res.ok) {
+        const falha = new Error(dados?.erro || 'Não foi possível concluir a solicitação. Tente novamente.');
+        falha.status = res.status;
+        throw falha;
+      }
       if (dados === null) throw new Error('O servidor retornou uma resposta inválida. Atualize a página.');
       return dados;
     }
@@ -256,12 +336,6 @@
       li.append(titulo, detalhes);
     }
 
-    function atualizarModo() {
-      const modo = document.getElementById('modo').value;
-      document.getElementById('secaoPublicar').hidden = modo !== 'doador';
-      document.getElementById('secaoOng').hidden = modo !== 'ong';
-    }
-
     async function carregar() {
       const doacoes = await requisitar('/api/doacoes');
       const lista = document.getElementById('lista');
@@ -319,7 +393,7 @@
           horario.textContent = `Retirada confirmada em ${new Date(d.retirada_em).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })} (São Paulo)`
           li.appendChild(horario)
         }
-        if (d.status === 'aceita' && document.getElementById('modo').value === 'ong') {
+        if (d.status === 'aceita' && sessaoAtual?.tipo === 'ong') {
           const botao = document.createElement('button')
           botao.type = 'button'
           botao.textContent = 'Confirmar retirada'
@@ -340,11 +414,6 @@
       }
       avisarExpiradas(doacoes);
     }
-
-    document.getElementById('modo').onchange = () => {
-      atualizarModo();
-      atualizarListas();
-    };
 
     const formulario = document.getElementById('formPublicar');
     const campoData = document.getElementById('validade');
@@ -444,7 +513,122 @@
       }
     };
 
-    atualizarModo();
+    const abasConta = [
+      { botao: document.getElementById('abaLogin'), painel: document.getElementById('formLogin') },
+      { botao: document.getElementById('abaCadastro'), painel: document.getElementById('formCadastro') },
+    ];
+
+    function selecionarAba(indice, focar) {
+      abasConta.forEach((aba, posicao) => {
+        const ativa = posicao === indice;
+        aba.botao.setAttribute('aria-selected', String(ativa));
+        aba.botao.tabIndex = ativa ? 0 : -1;
+        aba.painel.hidden = !ativa;
+      });
+      if (focar) abasConta[indice].botao.focus();
+    }
+
+    document.getElementById('abaLogin').onclick = () => selecionarAba(0, false);
+    document.getElementById('abaCadastro').onclick = () => selecionarAba(1, false);
+    document.querySelector('.abas').onkeydown = evento => {
+      const atual = abasConta.findIndex(aba => aba.botao === document.activeElement);
+      if (atual < 0) return;
+      const destino = { ArrowRight: atual + 1, ArrowLeft: atual - 1, Home: 0, End: abasConta.length - 1 }[evento.key];
+      if (destino === undefined) return;
+      evento.preventDefault();
+      selecionarAba((destino + abasConta.length) % abasConta.length, true);
+    };
+
+    async function enviarAutenticacao(formularioAuth, url, corpo, mensagem) {
+      const botao = formularioAuth.querySelector('button[type="submit"]');
+      const alerta = formularioAuth.querySelector('[role="alert"]');
+      if (botao.disabled) return;
+      alerta.textContent = '';
+      const rotulo = botao.textContent;
+      const campos = [...formularioAuth.querySelectorAll('input, select, button')];
+      campos.forEach(campo => { campo.disabled = true; });
+      botao.textContent = 'Aguarde…';
+      formularioAuth.setAttribute('aria-busy', 'true');
+      try {
+        const dados = await requisitar(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(corpo),
+        });
+        formularioAuth.reset();
+        aplicarSessao(dados.usuario);
+        mostrarToast(mensagem);
+        await atualizarListas();
+      } catch (erro) {
+        alerta.textContent = erro.message;
+      } finally {
+        campos.forEach(campo => { campo.disabled = false; });
+        botao.textContent = rotulo;
+        formularioAuth.removeAttribute('aria-busy');
+      }
+    }
+
+    document.getElementById('formLogin').onsubmit = evento => {
+      evento.preventDefault();
+      const formularioAuth = evento.currentTarget;
+      if (!formularioAuth.reportValidity()) return;
+      enviarAutenticacao(formularioAuth, '/api/auth/login', {
+        email: document.getElementById('loginEmail').value.trim(),
+        senha: document.getElementById('loginSenha').value,
+      }, 'Login realizado.');
+    };
+
+    document.getElementById('formCadastro').onsubmit = evento => {
+      evento.preventDefault();
+      const formularioAuth = evento.currentTarget;
+      if (!formularioAuth.reportValidity()) return;
+      const nome = document.getElementById('cadastroNome').value.trim();
+      if (!nome) {
+        document.getElementById('erroCadastro').textContent = 'Informe o nome';
+        document.getElementById('cadastroNome').focus();
+        return;
+      }
+      enviarAutenticacao(formularioAuth, '/api/auth/cadastro', {
+        nome,
+        email: document.getElementById('cadastroEmail').value.trim(),
+        senha: document.getElementById('cadastroSenha').value,
+        tipo: document.getElementById('cadastroTipo').value,
+      }, 'Cadastro realizado.');
+    };
+
+    document.getElementById('sair').onclick = async () => {
+      const botao = document.getElementById('sair');
+      if (botao.disabled) return;
+      const alerta = document.getElementById('erroSessao');
+      alerta.textContent = '';
+      botao.disabled = true;
+      botao.textContent = 'Aguarde…';
+      try {
+        await requisitar('/api/auth/logout', { method: 'POST' });
+        aplicarSessao(null);
+        mostrarToast('Você saiu da conta.');
+        await atualizarListas();
+      } catch (erro) {
+        alerta.textContent = erro.message;
+      } finally {
+        botao.disabled = false;
+        botao.textContent = 'Sair';
+      }
+    };
+
+    async function carregarSessao() {
+      const estado = document.getElementById('estadoConta');
+      estado.textContent = 'Verificando sessão…';
+      try {
+        const dados = await requisitar('/api/auth/sessao');
+        aplicarSessao(dados.usuario);
+      } catch (erro) {
+        aplicarSessao(null);
+        if (erro.status !== 401) estado.textContent = erro.message;
+      }
+    }
+
+    carregarSessao();
     atualizarListas();
     setInterval(() => {
       if (!document.hidden) atualizarListas();
