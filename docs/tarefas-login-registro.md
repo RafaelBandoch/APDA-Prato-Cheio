@@ -48,7 +48,17 @@ Este arquivo divide o trabalho futuro entre quatro integrantes. O sistema de log
 
 **Dependência:** alinhar nomes dos campos, respostas e comportamento de sessão com o Integrante 2 antes de integrar a interface.
 
-**Conclusão:** uma pessoa consegue completar e encerrar a sessão pela interface, com mensagens claras e sem expor credenciais no armazenamento do navegador.
+**Conclusão:** uma pessoa consegue completar e encerrar a sessão pela interface, com mensagens claras e sem expor credenciais no armazenamento do navegador. A sessão fica no cookie `sessao` (HttpOnly); a página não grava e-mail, senha nem usuário em `localStorage`.
+
+### Roteiro manual no navegador
+
+Suba a aplicação como no [README](../README.md) (`npm run db:migrar` e `npm start`) e abra `http://localhost:3000`. Use uma janela anônima para não reaproveitar cookie de uma tentativa anterior.
+
+1. **Cadastro.** Em "Sua conta", escolha "Cadastrar". Informe nome, e-mail ainda não usado, senha com pelo menos 8 caracteres e tipo Doador. O botão deve mostrar "Aguarde…" e, em seguida, "Sessão ativa como Doador." O formulário de publicar doação aparece; aceitar doação não aparece. Em Armazenamento do navegador não há senha nem token em `localStorage`.
+2. **Ações por tipo.** Saia da conta. Cadastre outra conta com tipo ONG (outro e-mail). A sessão mostra "ONG", o nome da conta preenche "Nome da ONG" e só as ações de aceitar e confirmar retirada ficam disponíveis. A listagem "Acompanhar doações" continua visível nos dois tipos e também sem login.
+3. **Logout.** Clique em "Sair". A mensagem de sessão some, os formulários de entrar e cadastrar voltam e publicar/aceitar ficam ocultos. Recarregar a página continua deslogado.
+4. **Login.** Entre com o e-mail e a senha do doador. A sessão volta como Doador. Tente a mesma senha com um e-mail inexistente, ou a senha errada: a página mostra "E-mail ou senha incorretos" e permanece deslogada. E-mail já cadastrado no passo 1, repetido no cadastro, mostra "Este e-mail já está cadastrado".
+5. **Teclado e tela estreita.** Percorra Entrar, os campos e Cadastrar só com Tab e Enter. Nas abas, setas esquerda/direita trocam Entrar e Cadastrar. Reduza a janela para cerca de 360px: os campos e os botões ocupam a largura útil e o texto de erro continua legível.
 
 ## Integrante 4 — Autorização e integração com os fluxos atuais
 
