@@ -118,7 +118,7 @@ Evidências em [tests/doacoes.test.js](../tests/doacoes.test.js): `persiste a ja
 
 Incremento do encontro de 04/11, implementado na branch `entrega-04/11`: a ONG do aceite confirma a retirada, respeitando a validade e a janela de coleta. A transição atômica de `aceita` para `retirada` registra `retirada_em` no PostgreSQL e preserva o primeiro horário em confirmações repetidas ou simultâneas. A interface oferece a ação no modo ONG e exibe o resultado no acompanhamento.
 
-O [documento da história](historia-confirmar-retirada.md) contém os critérios, testes, limites e pendências de entrega. A confirmação registra a informação fornecida pela ONG; não há autenticação nem comprovação física de coleta. A liberação após não retirada permanece fora do escopo.
+O [documento da história](historia-confirmar-retirada.md) contém os critérios, testes, limites e pendências de entrega. Desde a integração do login (PR #29), só a conta de ONG que aceitou confirma a retirada; não há comprovação física da coleta. A liberação após não retirada permanece fora do escopo.
 
 ## Requisitos não funcionais
 
@@ -132,4 +132,4 @@ Expiração e janela de coleta são regras funcionais associadas às histórias 
 
 Execute a suíte com o banco exclusivo descrito no [README](../README.md#banco-exclusivo-de-testes). Os testes cobrem as histórias, datas e fusos, dados obrigatórios, IDs inválidos e erros de aceite. Eles não comprovam a execução da interface no navegador, entrega de notificações externas ou operação do Supabase.
 
-Permanecem planejados: autenticação, credenciamento sanitário, liberação após não retirada e expansão multicidade. A decisão #3 não possui implementação nem teste de reabertura nesta versão. As versões iniciais e revisadas dos dois tipos de diagrama estão indicadas na seção de diagramas e antecedem o incremento HU04.4.
+A autenticação foi integrada no fim da Unidade 3 (PRs #26 a #29). Permanecem planejados: credenciamento sanitário, liberação após não retirada e expansão multicidade. A decisão #3 não possui implementação nem teste de reabertura nesta versão. As versões iniciais e revisadas dos dois tipos de diagrama estão indicadas na seção de diagramas e antecedem o incremento HU04.4.
