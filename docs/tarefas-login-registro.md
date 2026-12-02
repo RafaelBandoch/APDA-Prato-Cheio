@@ -70,6 +70,22 @@ Suba a aplicação como no [README](../README.md) (`npm run db:migrar` e `npm st
 
 **Dependências:** integrar após a definição dos endpoints e do formato da sessão pelos Integrantes 1 e 2; coordenar os testes de ponta a ponta com o Integrante 3.
 
+**Contrato implementado:** middleware `exigirConta(tipo)` em `src/app.js`, aplicado às rotas que alteram doações.
+
+| Rota | Conta exigida | Sem sessão | Outro tipo |
+| --- | --- | --- | --- |
+| `POST /api/doacoes` | `doador` | `401` | `403` |
+| `POST /api/doacoes/:id/aceitar` | `ong` | `401` | `403` |
+| `POST /api/doacoes/:id/retirar` | `ong` (a mesma do aceite) | `401` | `403` |
+
+- A conta da sessão vai para o domínio: `criarDoacao(dados, doador)`, `aceitar(id, ong)` e `confirmarRetirada(id, ong)` recebem o usuário, não um nome. O campo `ong` do corpo é ignorado.
+- `doacoes` ganhou `doador_id` e `ong_id` (`REFERENCES usuarios ON DELETE SET NULL`, migração idempotente). A coluna `ong` continua com o nome, para exibição. A retirada compara `ong_id`, então duas ONGs com o mesmo nome não se confundem.
+- Rotas públicas mantidas: saúde, listagens, acompanhamento por ID e `POST /api/doacoes/expirar`.
+- A interface deixou de enviar o nome da ONG e só mostra "Confirmar retirada" para a conta que aceitou. Como o desenho das listas depende da sessão, a página carrega a sessão antes das listas e, se uma atualização for pedida no meio de outra (login, logout, ação), faz mais uma rodada no fim em vez de reaproveitar a lista desenhada com a sessão antiga. Uma ação que recebe `401` volta a tela para deslogado. O aviso de expiração só considera doações da conta logada (`doador_id`).
+- Testes: cenários A1 a A4 em `tests/integracao.test.js`; `tests/apoio/contas.js` cria contas e devolve agentes com sessão para os demais testes.
+
+**Problema encontrado na integração:** `buscarUsuarioPorSessao` comparava `expira_em` (calculado com o relógio da aplicação em `auth.js`) com o `now()` do PostgreSQL. Os testes de doações fixam o relógio da aplicação em 2026-08-01, então toda sessão criada neles já nascia vencida. A comparação passou a usar o relógio da aplicação (`agora` passado pela função), o mesmo usado em `confirmarRetirada`; o teste `expiração da sessão` em `tests/auth.test.js` cobre o limite de 7 dias.
+
 **Conclusão:** operações protegidas recusam acesso anônimo ou incompatível com o tipo de conta, os fluxos permitidos continuam funcionando e a suíte completa passa no CI.
 
 ## Ordem sugerida e integração

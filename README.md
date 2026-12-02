@@ -31,7 +31,7 @@ Conecta doadores de alimentos excedentes a ONGs, antes que a comida se perca.
 - [Roteiro da demo de 3 minutos](docs/demo.md)
 - [Integração contínua, PRs e conflitos](docs/integracao.md)
 - [Evidências de execução e testes](docs/evidencias/)
-- Testes automatizados: [por regra e história](tests/doacoes.test.js), [cenários de integração C1, C2, E1 e E2](tests/integracao.test.js) e [testes unitários das refatorações](tests/)
+- Testes automatizados: [por regra e história](tests/doacoes.test.js), [cenários de integração C1, C2, E1, E2 e de autorização A1 a A4](tests/integracao.test.js) e [testes unitários das refatorações](tests/)
 - [Pipeline de integração contínua](.github/workflows/ci.yml)
 
 ## Como rodar sem Supabase
@@ -161,11 +161,11 @@ Uma história só é considerada pronta quando todas as condições abaixo forem
 
 ## Estado atual (integração da Unidade 3)
 
-Implementados e integrados na `main`: publicar, listar e aceitar doações; acompanhar por ID; expirar disponíveis às 22h de São Paulo no dia da validade; informar e validar janela de coleta; confirmar retirada (HU04.4); persistir em PostgreSQL. As quatro refatorações da Unidade 3 estão em [docs/refatoracoes.md](docs/refatoracoes.md).
+Implementados e integrados na `main`: publicar, listar e aceitar doações; acompanhar por ID; expirar disponíveis às 22h de São Paulo no dia da validade; informar e validar janela de coleta; confirmar retirada (HU04.4); persistir em PostgreSQL; cadastro, login e autorização por tipo de conta ([Contas e permissões](#contas-e-permissões)). As quatro refatorações da Unidade 3 estão em [docs/refatoracoes.md](docs/refatoracoes.md).
 
 A branch `integracao/unidade-3` comprovou o sistema como um todo com PostgreSQL 16 local: `npm ci`, `npm run db:migrar`, `npm start` e `/api/saude` respondendo `{ "ok": true }`, e a suíte completa (105 testes) passando no banco exclusivo de testes. As saídas e as capturas da interface estão em [docs/evidencias/](docs/evidencias/). A revisão da validação encontrou o aceite gravando "ONG" quando o corpo vinha sem o nome da ONG; isso foi corrigido e agora a API responde 400. Os cenários C1 (fluxo completo), C2 (expiração), E1 (segunda ONG) e E2 (fora da janela) estão em [tests/integracao.test.js](tests/integracao.test.js).
 
-A [validação](docs/validacao.md) confronta os seis critérios de aceite da Unidade 1 com o produto: dois atendem, três atendem parcialmente e um não atende. Autenticação, credenciamento sanitário e liberação automática quando a ONG não retira não foram implementados. O aviso de expiração ao doador funciona apenas no navegador que publicou a doação, por `localStorage` e atualização das listas; não há envio externo nem agendador.
+A [validação](docs/validacao.md) confronta os seis critérios de aceite da Unidade 1 com o produto: dois atendem, três atendem parcialmente e um não atende. Credenciamento sanitário e liberação automática quando a ONG não retira não foram implementados. A autenticação entrou depois da validação (PRs #26 a #29). O aviso de expiração ao doador funciona apenas no navegador em que a doação foi publicada, com a conta que a publicou logada, por `localStorage` e atualização das listas; não há envio externo nem agendador.
 
 O [roteiro da demo](docs/demo.md) tem a preparação e os passos para apresentar o produto em 3 minutos. A [retrospectiva 3](docs/retrospectivas/3.md) e o documento de [integração](docs/integracao.md) registram como as branches foram integradas.
 
@@ -175,11 +175,28 @@ Na iteração 2 estavam implementados publicar, listar e aceitar doações; acom
 
 ## Incremento do encontro de 04/11
 
-A [HU04.4, confirmar retirada](docs/historia-confirmar-retirada.md), foi implementada na branch `entrega-04/11` e integrada à `main` pelo PR #20. No modo ONG, informe o mesmo nome usado no aceite e selecione **Confirmar retirada** no acompanhamento. A confirmação exige uma doação aceita, dentro da validade e dos limites da janela de coleta. O acompanhamento passa a mostrar `retirada`, a ONG e o horário em São Paulo. O cenário C1 de [tests/integracao.test.js](tests/integracao.test.js) percorre esse passo junto com o resto do fluxo.
+A [HU04.4, confirmar retirada](docs/historia-confirmar-retirada.md), foi implementada na branch `entrega-04/11` e integrada à `main` pelo PR #20. Entrando com a conta de ONG que aceitou, selecione **Confirmar retirada** no acompanhamento. A confirmação exige uma doação aceita, dentro da validade e dos limites da janela de coleta. O acompanhamento passa a mostrar `retirada`, a ONG e o horário em São Paulo. O cenário C1 de [tests/integracao.test.js](tests/integracao.test.js) percorre esse passo junto com o resto do fluxo.
 
-Execute `npm run db:migrar` com o banco da aplicação antes de usar o incremento, ou inicie o servidor, que aplica o schema automaticamente. A atualização adiciona `retirada_em TIMESTAMPTZ` sem apagar dados. A API recebe `POST /api/doacoes/:id/retirar` com `{ "ong": "Nome da ONG" }`; o horário é definido pelo servidor. O projeto continua sem autenticação: o nome informado não comprova a identidade da ONG.
+Execute `npm run db:migrar` com o banco da aplicação antes de usar o incremento, ou inicie o servidor, que aplica o schema automaticamente. A atualização adiciona `retirada_em TIMESTAMPTZ` sem apagar dados. A API recebe `POST /api/doacoes/:id/retirar`; o horário é definido pelo servidor. Desde a integração do login, a ONG é identificada pela sessão (veja [Contas e permissões](#contas-e-permissões)).
 
 A implementação e as verificações locais estão registradas no documento da história.
+
+## Contas e permissões
+
+As ações que alteram doações exigem login (cookie `sessao`, aberto por `POST /api/auth/cadastro` ou `POST /api/auth/login`; contrato em [docs/tarefas-login-registro.md](docs/tarefas-login-registro.md)):
+
+| Rota | Quem pode | Sem sessão | Outro tipo de conta |
+|---|---|---|---|
+| `POST /api/doacoes` | doador | 401 | 403 |
+| `POST /api/doacoes/:id/aceitar` | ONG | 401 | 403 |
+| `POST /api/doacoes/:id/retirar` | a ONG que aceitou | 401 | 403 |
+
+- A identidade vem da sessão. Um campo `ong` (ou `doador_id`) enviado no corpo é ignorado: a doação grava `doador_id`, `ong_id` e o nome da ONG a partir da conta.
+- Só a mesma conta de ONG que aceitou confirma a retirada, mesmo que outra conta tenha o mesmo nome.
+- Continuam públicas: `GET /api/saude`, `GET /api/doacoes`, `GET /api/doacoes/todas`, `GET /api/doacoes/:id` e `POST /api/doacoes/expirar` (este só aplica a Regra 1, que as consultas já aplicam).
+- Doações aceitas antes desta mudança não têm `ong_id`, então nenhuma conta consegue confirmar a retirada delas (e, por já estarem `aceita`, também não voltam a ser aceitas). O sistema não adivinha a conta pelo nome, porque nomes não são únicos; se for preciso, preencha `ong_id` à mão no banco com o `id` da conta certa.
+
+Para testar pela interface, cadastre uma conta de Doador e outra de ONG (o roteiro está em [docs/tarefas-login-registro.md](docs/tarefas-login-registro.md#roteiro-manual-no-navegador)). Nos testes automatizados, [tests/apoio/contas.js](tests/apoio/contas.js) cria as contas e devolve um agente do supertest já com a sessão.
 
 ## Uso de IA
 

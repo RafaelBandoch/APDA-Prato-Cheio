@@ -1,5 +1,5 @@
 // Testes de API de cadastro, login, logout e sessão (PostgreSQL real).
-import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
 import { criarApp } from '../src/app.js';
 import { encerrar, limparBanco, migrar, query } from '../src/db.js';
@@ -173,5 +173,27 @@ describe('POST /api/auth/logout', () => {
 
     const sessao = await request(app).get('/api/auth/sessao').set('Cookie', segunda);
     expect(sessao.status).toBe(200);
+  });
+});
+
+// A validade da sessão usa um único relógio (o da aplicação), o mesmo que
+// calculou expira_em. Antes, a comparação usava o now() do banco e uma sessão
+// criada com o relógio da aplicação adiantado/atrasado já nascia vencida.
+describe('expiração da sessão', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('vale durante 7 dias pelo relógio da aplicação e expira depois', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-08-01T15:00:00.000Z'));
+    const cookie = cookieDe(await cadastrar());
+
+    const dentro = await request(app).get('/api/auth/sessao').set('Cookie', cookie);
+    expect(dentro.status).toBe(200);
+
+    vi.setSystemTime(new Date('2026-08-08T14:59:59.000Z'));
+    expect((await request(app).get('/api/auth/sessao').set('Cookie', cookie)).status).toBe(200);
+
+    vi.setSystemTime(new Date('2026-08-08T15:00:00.001Z'));
+    expect((await request(app).get('/api/auth/sessao').set('Cookie', cookie)).status).toBe(401);
   });
 });

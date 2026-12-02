@@ -18,13 +18,15 @@ A história dá continuidade ao épico HU04 de [análise](analise.md#quebra-de-�
 ## Regras de negócio
 
 - A única transição permitida nesta história é de `aceita` para `retirada`.
-- A ONG informada na confirmação deve corresponder à ONG registrada no aceite.
+- A ONG da confirmação deve ser a mesma do aceite. Desde o PR #29 isso é conferido pela conta da sessão (`ong_id`), não pelo nome.
 - A confirmação só pode ocorrer antes das 22h de São Paulo no dia da validade e dentro dos limites da janela de coleta, quando informados. Os limites da janela seguem a mesma interpretação utilizada no aceite.
 - Uma tentativa recusada não altera o status, a ONG ou o horário de retirada.
 - A atualização deve ser atômica: duas confirmações simultâneas não podem registrar duas retiradas nem sobrescrever o primeiro horário.
 - Uma confirmação repetida deve informar que a retirada já foi registrada e preservar os dados existentes.
 
-O produto atual não possui autenticação. Comparar a ONG informada com a do aceite é uma validação de consistência, sem comprovação de identidade. Esta história não deve ser apresentada como autorização segura por usuário nem como prova física da coleta.
+Quando esta história foi entregue, o produto não tinha autenticação e a comparação era pelo nome informado, sem comprovação de identidade.
+
+**Atualização (PR #29, autorização por sessão):** a confirmação passou a exigir login com conta de ONG, e só a conta que aceitou (mesmo `ong_id`) confirma; um nome enviado no corpo é ignorado e duas ONGs com o mesmo nome não se confundem. Os critérios abaixo continuam valendo com "ONG" lida como "conta de ONG". A confirmação continua sem prova física da coleta.
 
 ## Critérios de aceite
 

@@ -6,22 +6,26 @@ import { describe, it, expect, beforeEach, afterEach, afterAll, vi } from 'vites
 import request from 'supertest';
 import { criarApp } from '../src/app.js';
 import { migrar, limparBanco, encerrar } from '../src/db.js';
+import { criarContas } from './apoio/contas.js';
 
 const app = criarApp();
 
 // 12h em São Paulo (UTC-3), no dia da validade usada nos cenários.
 const MEIO_DIA_SP = '2026-08-01T15:00:00.000Z';
 
-function publicar(dados) {
-  return request(app).post('/api/doacoes').send(dados);
+// Cada ação usa a sessão da conta certa; o nome da ONG vem do cadastro.
+const contas = criarContas(app);
+
+async function publicar(dados) {
+  return (await contas.doador()).post('/api/doacoes').send(dados);
 }
 
-function aceitar(id, ong) {
-  return request(app).post(`/api/doacoes/${id}/aceitar`).send({ ong });
+async function aceitar(id, ong) {
+  return (await contas.ong(ong)).post(`/api/doacoes/${id}/aceitar`);
 }
 
-function retirar(id, ong) {
-  return request(app).post(`/api/doacoes/${id}/retirar`).send({ ong });
+async function retirar(id, ong) {
+  return (await contas.ong(ong)).post(`/api/doacoes/${id}/retirar`);
 }
 
 function acompanhar(id) {
@@ -39,6 +43,7 @@ beforeEach(async () => {
   vi.setSystemTime(new Date(MEIO_DIA_SP));
   await migrar();
   await limparBanco();
+  contas.esquecer();
 });
 afterEach(() => vi.useRealTimers());
 afterAll(async () => { await encerrar(); });
@@ -168,5 +173,104 @@ describe('E2: aceite fora da janela de coleta', () => {
     const dentro = await aceitar(id, 'ONG Mesa Solidária');
     expect(dentro.status).toBe(200);
     expect(dentro.body.status).toBe('aceita');
+  });
+});
+
+// Autorização (Integrante 4): doador publica; ONG aceita e confirma a retirada.
+// A identidade vem do cookie de sessão, nunca de um nome enviado no corpo.
+describe('A1: acesso anônimo às ações que alteram doações', () => {
+  it('A1: sem sessão, publicar, aceitar e retirar respondem 401 e nada muda', async () => {
+    const anonimo = request(app);
+    const semLogin = await anonimo.post('/api/doacoes')
+      .send({ tipo: 'Sopa', quantidade: '5L', validade: '2026-08-01' });
+    expect(semLogin.status).toBe(401);
+    expect(semLogin.body.erro).toMatch(/Entre na sua conta/);
+    expect((await request(app).get('/api/doacoes/todas')).body).toEqual([]);
+
+    const { body: { id } } = await publicar({ tipo: 'Sopa', quantidade: '5L', validade: '2026-08-01' });
+    expect((await anonimo.post(`/api/doacoes/${id}/aceitar`).send({ ong: 'ONG Mesa Solidária' })).status).toBe(401);
+    expect((await acompanhar(id)).body).toMatchObject({ status: 'disponivel', ong: null, ong_id: null });
+
+    await aceitar(id, 'ONG Mesa Solidária');
+    expect((await anonimo.post(`/api/doacoes/${id}/retirar`).send({ ong: 'ONG Mesa Solidária' })).status).toBe(401);
+    expect((await acompanhar(id)).body).toMatchObject({ status: 'aceita', retirada_em: null });
+  });
+
+  it('A1: cookie de sessão inventado ou encerrado por logout também responde 401', async () => {
+    const forjado = await request(app).post('/api/doacoes')
+      .set('Cookie', 'sessao=token-inventado')
+      .send({ tipo: 'Sopa', quantidade: '5L', validade: '2026-08-01' });
+    expect(forjado.status).toBe(401);
+
+    const doador = await contas.doador();
+    expect((await doador.post('/api/auth/logout')).status).toBe(204);
+    const aposSair = await doador.post('/api/doacoes')
+      .send({ tipo: 'Sopa', quantidade: '5L', validade: '2026-08-01' });
+    expect(aposSair.status).toBe(401);
+    expect((await request(app).get('/api/doacoes/todas')).body).toEqual([]);
+  });
+});
+
+describe('A2: conta de tipo sem permissão', () => {
+  it('A2: ONG não publica e doador não aceita nem retira; respondem 403 sem alterar dados', async () => {
+    const ong = await contas.ong('ONG Mesa Solidária');
+    const doador = await contas.doador();
+
+    const ongPublica = await ong.post('/api/doacoes')
+      .send({ tipo: 'Sopa', quantidade: '5L', validade: '2026-08-01' });
+    expect(ongPublica.status).toBe(403);
+    expect(ongPublica.body.erro).toBe('Ação permitida somente para doadores');
+    expect((await request(app).get('/api/doacoes/todas')).body).toEqual([]);
+
+    const { body: { id } } = await publicar({ tipo: 'Sopa', quantidade: '5L', validade: '2026-08-01' });
+    const doadorAceita = await doador.post(`/api/doacoes/${id}/aceitar`).send({ ong: 'ONG Mesa Solidária' });
+    expect(doadorAceita.status).toBe(403);
+    expect(doadorAceita.body.erro).toBe('Ação permitida somente para ONGs');
+    expect((await acompanhar(id)).body).toMatchObject({ status: 'disponivel', ong: null });
+
+    expect((await aceitar(id, 'ONG Mesa Solidária')).status).toBe(200);
+    const doadorRetira = await doador.post(`/api/doacoes/${id}/retirar`);
+    expect(doadorRetira.status).toBe(403);
+    expect((await acompanhar(id)).body).toMatchObject({ status: 'aceita', retirada_em: null });
+  });
+});
+
+describe('A3: operações autorizadas usam a identidade da sessão', () => {
+  it('A3: registra o doador e a ONG pelas contas e ignora o nome enviado no corpo', async () => {
+    const doador = await contas.doador('Padaria Pão Quente');
+    const ong = await contas.ong('ONG Mesa Solidária');
+
+    const publicada = await doador.post('/api/doacoes')
+      .send({ tipo: 'Pão', quantidade: '30 unidades', validade: '2026-08-01', doador_id: 999 });
+    expect(publicada.status).toBe(201);
+    expect(publicada.body.doador_id).toBe(doador.usuario.id);
+    const { id } = publicada.body;
+
+    const aceite = await ong.post(`/api/doacoes/${id}/aceitar`).send({ ong: 'Outro Nome' });
+    expect(aceite.status).toBe(200);
+    expect(aceite.body).toMatchObject({ status: 'aceita', ong: 'ONG Mesa Solidária', ong_id: ong.usuario.id });
+
+    // Outra conta de ONG, mesmo com o nome da primeira, não confirma a retirada.
+    const outra = await contas.ong('ONG Bairro Unido');
+    const indevida = await outra.post(`/api/doacoes/${id}/retirar`).send({ ong: 'ONG Mesa Solidária' });
+    expect(indevida.status).toBe(400);
+
+    const retirada = await ong.post(`/api/doacoes/${id}/retirar`);
+    expect(retirada.status).toBe(200);
+    expect(retirada.body).toMatchObject({ status: 'retirada', ong_id: ong.usuario.id });
+  });
+});
+
+describe('A4: rotas públicas continuam sem login', () => {
+  it('A4: saúde, listagens e acompanhamento por ID respondem sem sessão', async () => {
+    const { body: { id } } = await publicar({ tipo: 'Leite', quantidade: '3L', validade: '2026-08-02' });
+    const anonimo = request(app);
+
+    expect((await anonimo.get('/api/saude')).body).toEqual({ ok: true });
+    expect((await anonimo.get('/api/doacoes')).body.map(d => d.id)).toEqual([id]);
+    expect((await anonimo.get('/api/doacoes/todas')).status).toBe(200);
+    expect((await anonimo.get(`/api/doacoes/${id}`)).body.status).toBe('disponivel');
+    // Aplicar a Regra 1 só expira o que já venceu; as consultas acima já fazem isso.
+    expect((await anonimo.post('/api/doacoes/expirar')).status).toBe(200);
   });
 });

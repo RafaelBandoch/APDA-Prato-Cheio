@@ -39,6 +39,31 @@ function iniciarSessao(res, status, { usuario, token }) {
 
 const statusDeAuth = erro => erro.status ?? 500;
 
+const NOME_DO_TIPO = { doador: 'doadores', ong: 'ONGs' };
+
+/**
+ * Exige sessão de uma conta do tipo indicado antes da rota.
+ * 401 sem sessão válida, 403 com conta de outro tipo.
+ * A conta fica em req.usuario: as rotas usam essa identidade, nunca a do corpo.
+ */
+function exigirConta(tipo) {
+  return async (req, res, next) => {
+    try {
+      const usuario = await auth.usuarioDaSessao(tokenDaSessao(req));
+      if (!usuario) {
+        return res.status(401).json({ erro: 'Entre na sua conta para continuar' });
+      }
+      if (usuario.tipo !== tipo) {
+        return res.status(403).json({ erro: `Ação permitida somente para ${NOME_DO_TIPO[tipo]}` });
+      }
+      req.usuario = usuario;
+      next();
+    } catch (erro) {
+      res.status(500).json({ erro: erro.message });
+    }
+  };
+}
+
 export function criarApp() {
   const app = express();
   app.use(express.json());
@@ -88,17 +113,19 @@ export function criarApp() {
     res.json({ expiradas });
   }));
 
-  app.post('/api/doacoes', tratarErros(async (req, res) => {
-    res.status(201).json(await doacoes.criarDoacao(req.body));
+  // Ações que alteram doações: doador publica; ONG aceita e confirma a retirada.
+  // Um campo `ong` enviado no corpo é ignorado: vale a conta da sessão.
+  app.post('/api/doacoes', exigirConta('doador'), tratarErros(async (req, res) => {
+    res.status(201).json(await doacoes.criarDoacao(req.body, req.usuario));
   }));
 
-  app.post('/api/doacoes/:id/aceitar', tratarErros(async (req, res) => {
-    res.json(await doacoes.aceitar(req.params.id, req.body?.ong));
+  app.post('/api/doacoes/:id/aceitar', exigirConta('ong'), tratarErros(async (req, res) => {
+    res.json(await doacoes.aceitar(req.params.id, req.usuario));
   }));
 
-  app.post('/api/doacoes/:id/retirar', tratarErros(
+  app.post('/api/doacoes/:id/retirar', exigirConta('ong'), tratarErros(
     async (req, res) => {
-      res.json(await doacoes.confirmarRetirada(req.params.id, req.body?.ong));
+      res.json(await doacoes.confirmarRetirada(req.params.id, req.usuario));
     },
     erro => erro.status === 404 ? 404 : 400,
   ));

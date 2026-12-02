@@ -29,30 +29,40 @@ docker exec prato-cheio-db pg_isready -U postgres -d pratocheio
 export DATABASE_URL=postgresql://postgres@127.0.0.1:54329/pratocheio
 npm ci
 npm run db:migrar
-# opcional: apaga as doações do banco local para a demo começar vazia e os ids serem 1 e 2
-docker exec prato-cheio-db psql -U postgres -d pratocheio -c 'TRUNCATE doacoes RESTART IDENTITY'
+# recomendado: apaga doações e contas do banco local, para a demo começar vazia,
+# os ids das doações serem 1 e 2 e as contas do passo 3 poderem ser criadas de novo
+docker exec prato-cheio-db psql -U postgres -d pratocheio -c 'TRUNCATE doacoes, sessoes, usuarios RESTART IDENTITY'
 npm start
 ```
 
 Deve aparecer `banco pronto` e `Prato Cheio rodando em http://localhost:3000`.
 
-**3. Doação para o caso de erro (terminal 2).** Cria uma doação já aceita pela "ONG Vila Nova". Os nomes estão sem acento para não depender da codificação do terminal.
+**3. Contas e doação para o caso de erro (terminal 2).** Publicar exige conta de doador; aceitar e retirar exigem conta de ONG. Os comandos abaixo criam quatro contas, todas com a senha `demo12345`, e uma doação já aceita pela "ONG Vila Nova". Cada `curl -c` guarda a sessão da conta num arquivo `.txt`, por isso eles rodam numa pasta temporária. Os nomes estão sem acento para não depender da codificação do terminal.
 
 ```bash
+cd "$(mktemp -d)"
+U=http://localhost:3000/api
+conta() {  # uso: conta <arquivo e e-mail> <nome> <doador|ong>
+  curl -s -c "$1.txt" -X POST $U/auth/cadastro -H 'Content-Type: application/json' \
+    -d "{\"nome\":\"$2\",\"email\":\"$1@demo.local\",\"senha\":\"demo12345\",\"tipo\":\"$3\"}"
+  echo
+}
+conta padaria 'Padaria Pao Quente' doador
+conta mesa 'ONG Mesa Solidaria' ong
+conta vilanova 'ONG Vila Nova' ong
+conta bairro 'ONG Bairro Unido' ong
+
 AMANHA=$(date -d '+1 day' +%F)    # no macOS: AMANHA=$(date -v+1d +%F)
-curl -s -X POST http://localhost:3000/api/doacoes \
-  -H 'Content-Type: application/json' \
+curl -s -b padaria.txt -X POST $U/doacoes -H 'Content-Type: application/json' \
   -d "{\"tipo\":\"Pao frances\",\"quantidade\":\"40 unidades\",\"validade\":\"$AMANHA\"}"
 echo
-curl -s -X POST http://localhost:3000/api/doacoes/1/aceitar \
-  -H 'Content-Type: application/json' \
-  -d '{"ong":"ONG Vila Nova"}'
+curl -s -b vilanova.txt -X POST $U/doacoes/1/aceitar
 echo
 ```
 
-A segunda resposta deve ter `"status":"aceita"` e `"ong":"ONG Vila Nova"`. Se você não limpou o banco, use o `id` devolvido pela primeira resposta no lugar do `1`, aqui e no passo 9.
+Cada cadastro responde com `"usuario"`. Se responder `Este e-mail já está cadastrado`, o banco não foi limpo no passo 2: limpe e repita. A última resposta deve ter `"status":"aceita"` e `"ong":"ONG Vila Nova"`. Deixe este terminal aberto, na mesma pasta, para os passos 9 e 10.
 
-**4. Navegador.** Abra <http://localhost:3000> e deixe o terminal 2 visível ao lado. Confira que <http://localhost:3000/api/saude> mostra `{"ok":true}`.
+**4. Navegador.** Abra <http://localhost:3000> numa janela anônima (para não reaproveitar sessão de outra execução) e deixe o terminal 2 visível ao lado. Confira que <http://localhost:3000/api/saude> mostra `{"ok":true}`.
 
 ## Roteiro (3 minutos)
 
@@ -60,7 +70,7 @@ A segunda resposta deve ter `"status":"aceita"` e `"ong":"ONG Vila Nova"`. Se vo
 |---|---|---|
 | 0:00-0:20 | O problema em uma frase | por que o produto existe |
 | 0:20-1:50 | Publicar, aceitar, acompanhar e confirmar retirada na interface (passos 1 a 8) | o produto executa ponta a ponta |
-| 1:50-2:30 | Segunda ONG tenta aceitar uma doação já aceita (passos 9 e 10) | o limite foi pensado |
+| 1:50-2:30 | Segunda ONG tenta aceitar e retirar uma doação que não é dela (passos 9 e 10) | o limite foi pensado |
 | 2:30-3:00 | O que falta e por quê | o grupo sabe onde está |
 
 **Frase do problema (0:00-0:20):** "Restaurantes e mercados descartam comida em bom estado porque não têm um jeito rápido de oferecer o excedente a ONGs que consigam buscar a tempo; o Prato Cheio publica a doação com prazo e janela de coleta e deixa uma única ONG reservar e confirmar a retirada."
@@ -69,49 +79,57 @@ A segunda resposta deve ter `"status":"aceita"` e `"ong":"ONG Vila Nova"`. Se vo
 
 **Fluxo principal (0:20-1:50)**
 
-1. Em "Como você participa?", deixe **Doador**. Na seção "Publicar doação", preencha "Tipo de alimento" com `Sopa de legumes` e "Quantidade" com `10 porções`.
+1. Em "Sua conta", na aba **Entrar**, informe `padaria@demo.local` e `demo12345` e clique em **Entrar**. Aparece "Sessão ativa como Doador." e a seção "Publicar doação". Preencha "Tipo de alimento" com `Sopa de legumes` e "Quantidade" com `10 porções`.
 2. Em "Validade / retirar até", digite a data de amanhã no formato `dd/mm/aaaa` (ou use o botão **Calendário**). Nos dois campos de janela de coleta (início e fim, opcionais), coloque no início o horário atual menos 5 minutos e no fim o horário atual mais 2 horas.
 3. Clique em **Publicar doação**. Deve aparecer o aviso "Doação publicada com sucesso!", o formulário é limpo e, em "Acompanhar doações", surge "Sopa de legumes", "10 porções · Retirar até ..." com a etiqueta **Disponível**.
-4. Troque "Como você participa?" para **ONG**. Aparece a seção "Aceitar e retirar doação". Em "Nome da ONG", troque `Minha ONG` por `ONG Mesa Solidária`.
+4. Clique em **Sair** e entre com `mesa@demo.local` e `demo12345`. Aparece "Sessão ativa como ONG." e a seção "Aceitar e retirar doação", com "Nome da ONG" preenchido com `ONG Mesa Solidaria` e sem edição: o nome vem da conta.
 5. Em "Doações disponíveis" está só a "Sopa de legumes" (o pão já foi aceito na preparação), com "coleta até ..." no fim da linha. Clique em **Aceitar**. Deve aparecer "Doação aceita com sucesso!" e a lista passa a mostrar "Nenhuma doação disponível no momento."
-6. Em "Acompanhar doações", a sopa aparece como **Aceita por ONG Mesa Solidária**, com o botão **Confirmar retirada** embaixo (o botão só aparece no modo ONG).
+6. Em "Acompanhar doações", a sopa aparece como **Aceita por ONG Mesa Solidaria**, com o botão **Confirmar retirada** embaixo. O pão, aceito pela "ONG Vila Nova", aparece sem o botão: só a conta que aceitou confirma a retirada.
 7. Clique em **Confirmar retirada** da sopa. Deve aparecer "Retirada confirmada com sucesso!".
-8. A etiqueta muda para **Retirada por ONG Mesa Solidária** e aparece a linha "Retirada confirmada em dd/mm/aaaa, hh:mm:ss (São Paulo)". Se der tempo, mostre no terminal 2 o acompanhamento por ID: `curl -s http://localhost:3000/api/doacoes/2`, que devolve `"status":"retirada"`, a ONG e `retirada_em`.
+8. A etiqueta muda para **Retirada por ONG Mesa Solidaria** e aparece a linha "Retirada confirmada em dd/mm/aaaa, hh:mm:ss (São Paulo)". Se der tempo, mostre no terminal 2 o acompanhamento por ID, que é público: `curl -s $U/doacoes/2`, que devolve `"status":"retirada"`, a ONG e `retirada_em`.
 
 **Caso de erro (1:50-2:30)**
 
-9. No terminal 2, uma segunda ONG tenta aceitar o pão, que já está com a "ONG Vila Nova":
+9. No terminal 2, a "ONG Bairro Unido", com a própria sessão, tenta aceitar o pão, que já está com a "ONG Vila Nova":
 
    ```bash
-   curl -s -w '\nHTTP %{http_code}\n' -X POST http://localhost:3000/api/doacoes/1/aceitar \
-     -H 'Content-Type: application/json' \
-     -d '{"ong":"ONG Bairro Unido"}'
+   curl -s -w '\nHTTP %{http_code}\n' -b bairro.txt -X POST $U/doacoes/1/aceitar
    ```
 
-   Deve aparecer `{"erro":"doação já foi aceita por outra ONG"}` e `HTTP 400`.
-10. No navegador, clique em **Atualizar**. O "Pao frances" continua **Aceita por ONG Vila Nova**: a ONG original não foi trocada. Explique que o aceite é um único `UPDATE ... WHERE status = 'disponivel'` no PostgreSQL, então só uma ONG consegue.
+   Deve aparecer `{"erro":"doação já foi aceita por outra ONG"}` e `HTTP 400`. Explique que o aceite é um único `UPDATE ... WHERE status = 'disponivel'` no PostgreSQL, então só uma ONG consegue.
+10. Ela tenta então confirmar a retirada mandando o nome da "ONG Vila Nova", e depois alguém tenta sem login:
 
-   Alternativa sem terminal: ainda no modo ONG, com "Nome da ONG" = `ONG Mesa Solidária`, clique em **Confirmar retirada** do pão. Deve aparecer o aviso vermelho "a ONG deve ser a mesma registrada no aceite" e o status não muda.
+    ```bash
+    curl -s -w '\nHTTP %{http_code}\n' -b bairro.txt -X POST $U/doacoes/1/retirar \
+      -H 'Content-Type: application/json' -d '{"ong":"ONG Vila Nova"}'
+    curl -s -w '\nHTTP %{http_code}\n' -X POST $U/doacoes/1/retirar
+    ```
+
+    A primeira responde `{"erro":"a ONG deve ser a mesma registrada no aceite"}` e `HTTP 400`: o nome enviado é ignorado e vale a conta da sessão. A segunda responde `{"erro":"Entre na sua conta para continuar"}` e `HTTP 401`. No navegador, clique em **Atualizar**: o "Pao frances" continua **Aceita por ONG Vila Nova**.
+
+   Alternativa sem terminal: o passo 6 já mostra o pão da "ONG Vila Nova" sem o botão **Confirmar retirada** para a "ONG Mesa Solidaria".
 
 **Limitações (2:30-3:00)**
 
 11. Fale das limitações, sem mostrar tela:
-    - Não há login nem credenciamento sanitário: qualquer pessoa vê a lista, e o nome da ONG é só o texto digitado.
-    - A doação expira às 22h de São Paulo do dia da validade, aplicada quando alguém consulta ou aceita, sem agendador. O aviso de expiração aparece só no navegador que publicou.
+    - Há contas de doador e de ONG, mas não há credenciamento sanitário: qualquer conta de ONG aceita doações, e a lista de disponíveis é pública.
+    - A doação expira às 22h de São Paulo do dia da validade, aplicada quando alguém consulta ou aceita, sem agendador. O aviso de expiração aparece só no navegador em que a doação foi publicada, com a conta do doador logada.
     - Se a ONG aceita e não retira, a doação fica reservada; a liberação automática está planejada (Decisão #3), não implementada.
-    - Os cenários mostrados estão automatizados em `tests/integracao.test.js` (C1, C2, E1, E2) e rodam no CI com PostgreSQL 16.
+    - Os cenários mostrados estão automatizados em `tests/integracao.test.js` (C1, C2, E1, E2 e os de autorização A1 a A4) e rodam no CI com PostgreSQL 16.
 
 ## Conferência do roteiro
 
-Em 28/11/2026, a preparação e os passos 1 a 10 (incluindo a alternativa sem terminal) foram executados em Chrome headless, nas larguras de 1366 e 390 pixels, contra o servidor de `npm start` e o contêiner `prato-cheio-db`. Avisos, etiquetas e respostas da API apareceram como descrito acima, sem erros de JavaScript e sem rolagem horizontal. Isso confere o texto do roteiro, mas não substitui a execução por outro integrante.
+Em 28/11/2026, a versão anterior deste roteiro, ainda sem login, foi executada em Chrome headless nas larguras de 1366 e 390 pixels, e por outro integrante (**Rafael**, em **28/11/2026**).
+
+Em 01/12/2026, depois da autorização por sessão (PR #29), o roteiro foi reescrito para usar as contas. O passo 3 e os comandos dos passos 8, 9 e 10 foram executados exatamente como escritos acima, contra `npm start` e um PostgreSQL 16 local limpo com o mesmo `TRUNCATE` do passo 2; os passos 1 a 8 da interface rodaram em Chrome headless, também em 390 pixels, sem erros de JavaScript nem rolagem horizontal. Mensagens, etiquetas e respostas da API apareceram como descritas. Isso confere o texto, mas não substitui a execução por outra pessoa.
 
 ## Testado por
 
-Outro integrante executou este roteiro sem ajuda: **Rafael**, em **28/11/2026**.
+A versão atual (com login) ainda precisa ser executada sem ajuda por outro integrante: **[nome]**, em **[data]**.
 
 ## Capturas
 
-Capturas da mesma execução em Chrome headless, em [docs/evidencias/telas/](evidencias/telas/). Servem para conferir como cada passo deve ficar na tela.
+Capturas da execução de 28/11/2026 em Chrome headless, em [docs/evidencias/telas/](evidencias/telas/), **anteriores ao login**: não mostram a área "Sua conta" e, no lugar das contas, a pessoa escolhia o modo Doador/ONG e digitava o nome da ONG. As listas, etiquetas e avisos continuam como nas telas.
 
 | Passo | Captura |
 |---|---|

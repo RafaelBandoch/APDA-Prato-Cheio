@@ -39,15 +39,28 @@ function validarJanelaAceite(doacao, agora) {
   }
 }
 
+// Conta de ONG da sessão: { id, nome }. O nome vem do cadastro, não do navegador.
+function validarContaOng(ong) {
+  if (!Number.isInteger(ong?.id) || typeof ong.nome !== 'string' || !ong.nome.trim()) {
+    throw new Error('ong é obrigatória');
+  }
+}
+
 // História zero — "um doador publica uma doação".
 // Critério: tipo, quantidade e validade são obrigatórios.
-export async function criarDoacao({ tipo, quantidade, validade, janela_inicio = null, janela_fim = null }) {
+// `doador` é a conta da sessão ({ id }); grava quem publicou.
+export async function criarDoacao(
+  { tipo, quantidade, validade, janela_inicio = null, janela_fim = null } = {},
+  doador = null,
+) {
   if (!tipo || !quantidade || !validade) {
     throw new Error('tipo, quantidade e validade são obrigatórios');
   }
   validarValidade(validade);
   validarJanelaColeta(janela_inicio, janela_fim);
-  return repo.inserir({ tipo, quantidade, validade, janela_inicio, janela_fim });
+  return repo.inserir({
+    tipo, quantidade, validade, janela_inicio, janela_fim, doador_id: doador?.id ?? null,
+  });
 }
 
 // História zero — "uma ONG vê as doações disponíveis".
@@ -62,10 +75,9 @@ export async function listarTodas() {
 
 // História zero — "uma ONG aceita uma doação".
 // Regra do caso: uma doação aceita não fica disponível para outra ONG.
+// `ong` é a conta da sessão ({ id, nome }).
 export async function aceitar(id, ong) {
-  if (typeof ong !== 'string' || !ong.trim()) {
-    throw new Error('ong é obrigatória');
-  }
+  validarContaOng(ong);
 
   // Regra 1: aplica a expiração das 22h antes de decidir o aceite.
   await repo.expirarVencidas();
@@ -97,6 +109,7 @@ export async function buscarPorId(id) {
   return repo.buscarPorId(id);
 }
 
+// `ong` é a conta da sessão ({ id, nome }); só a conta que aceitou confirma.
 export async function confirmarRetirada(id, ong) {
   const existente = await repo.buscarPorId(id)
   if (!existente) {
@@ -104,20 +117,18 @@ export async function confirmarRetirada(id, ong) {
     erro.status = 404
     throw erro
   }
-  if (typeof ong !== 'string' || !ong.trim()) {
-    throw new Error('Informe o nome da ONG responsável pelo aceite')
-  }
+  validarContaOng(ong)
   if (existente.status === 'retirada') {
     throw new Error('retirada já registrada')
   }
   if (existente.status !== 'aceita') {
     throw new Error('somente doações aceitas podem ter a retirada confirmada')
   }
-  if (ong !== existente.ong) {
+  if (ong.id !== existente.ong_id) {
     throw new Error('a ONG deve ser a mesma registrada no aceite')
   }
 
-  const atualizada = await repo.confirmarRetirada(id, ong, new Date())
+  const atualizada = await repo.confirmarRetirada(id, ong.id, new Date())
   if (atualizada) return atualizada
 
   const atual = await repo.buscarPorId(id)

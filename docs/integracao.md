@@ -12,6 +12,8 @@ O CI usa o mesmo SGBD da aplicação. Os testes não trocam o PostgreSQL por SQL
 
 ## Pull Requests e merges
 
+Cada cenário entra com a conta do papel certo, criada por [tests/apoio/contas.js](../tests/apoio/contas.js).
+
 O fluxo está no [README](../README.md#como-trabalhar-fluxo-de-pull-request): branch a partir da `main`, implementação com teste, PR preenchido com o [template](../.github/pull_request_template.md), CI verde e revisão de outro integrante antes do merge. A [definição de pronto](../README.md#definição-de-pronto-do-grupo) exige as duas coisas.
 
 Os nomes das branches mudaram ao longo do semestre: `Tarefa_1` a `Tarefa_8` na Unidade 1 e prefixos por tipo de mudança depois (`feat/`, `fix/`, `docs/`, `refactor/`, `entrega-`). O histórico da `main` é formado pelos commits de merge desses PRs, do #1 ao #24.
@@ -38,5 +40,9 @@ Na integração da Unidade 3 apareceu um conflito de outro tipo: dois arquivos d
 | C2 | Doação disponível às 21h59 e `expirada` às 22h30 de São Paulo no dia da validade, fora da listagem, com aceite recusado. |
 | E1 | Segunda ONG recebe 400 ao aceitar doação já aceita; a ONG original continua registrada e a segunda também não confirma a retirada. |
 | E2 | Aceite antes da janela recusado com a doação ainda listada; aceite dentro da janela confirmado. |
+| A1 | Sem sessão (ou com cookie inventado, ou depois do logout), publicar, aceitar e retirar respondem 401 e nada é gravado. |
+| A2 | Conta de ONG não publica; conta de doador não aceita nem retira; as três respondem 403 sem alterar a doação. |
+| A3 | Publicar, aceitar e retirar autorizados gravam `doador_id`, `ong_id` e o nome da ONG pela sessão, ignorando nomes enviados no corpo; outra conta de ONG não confirma a retirada. |
+| A4 | Saúde, listagens, acompanhamento por ID e `POST /api/doacoes/expirar` continuam respondendo sem login. |
 
 Os casos de borda de cada regra (datas inválidas, IDs, limites da janela, confirmações simultâneas de retirada) continuam em [tests/doacoes.test.js](../tests/doacoes.test.js). Os testes não cobrem a interface no navegador nem aceites simultâneos; o roteiro da [demo](demo.md) e a [validação](validacao.md) registram como isso foi conferido.

@@ -161,7 +161,7 @@
     <legend>Aceitar e retirar doação</legend>
     <label for="ong">Nome da ONG</label>
     <input id="ong" readonly aria-describedby="ajudaOng">
-    <p id="ajudaOng" class="ajuda">O nome enviado é o da conta autenticada.</p>
+    <p id="ajudaOng" class="ajuda">O aceite e a retirada ficam registrados na conta autenticada.</p>
     <h2>Doações disponíveis</h2>
     <ul id="lista"></ul>
   </fieldset>
@@ -219,25 +219,23 @@
       const estado = document.getElementById('estadoConta');
       if (!usuario) {
         estado.textContent = '';
-        document.getElementById('ong').readOnly = false;
+        document.getElementById('ong').value = '';
         return;
       }
       document.getElementById('nomeUsuario').textContent = usuario.nome;
       document.getElementById('tipoUsuario').textContent = tipoLegivel(usuario.tipo);
       estado.textContent = `Sessão ativa como ${tipoLegivel(usuario.tipo)}.`;
       document.getElementById('erroSessao').textContent = '';
-      if (usuario.tipo === 'ong') {
-        const ong = document.getElementById('ong');
-        ong.value = usuario.nome;
-        ong.readOnly = true;
-      }
+      document.getElementById('ong').value = usuario.tipo === 'ong' ? usuario.nome : '';
     }
 
     function avisarExpiradas(doacoes) {
       if (sessaoAtual?.tipo !== 'doador') return;
       let notificou = false;
       for (const doacao of doacoes) {
-        if (doacao.status !== 'expirada' || doacoesDoDoador[doacao.id] !== false) continue;
+        // Só avisa a conta que publicou: outro doador no mesmo navegador não recebe o aviso.
+        if (doacao.status !== 'expirada' || doacao.doador_id !== sessaoAtual.id
+          || doacoesDoDoador[doacao.id] !== false) continue;
         mostrarToast(`Sua doação de ${doacao.tipo} expirou e saiu da lista de disponíveis.`, 'erro');
         doacoesDoDoador[doacao.id] = true;
         notificou = true;
@@ -280,23 +278,37 @@
       return dados;
     }
 
+    // Uma atualização por vez. Se alguém pedir outra no meio (login, logout, aceite),
+    // a atual faz mais uma rodada no fim: o desenho das listas depende da sessão
+    // (botão de retirada, aviso de expiração) e não pode ficar com a sessão antiga.
     let atualizacaoEmCurso;
+    let repetirAtualizacao = false;
     function atualizarListas() {
-      if (atualizacaoEmCurso) return atualizacaoEmCurso;
+      if (atualizacaoEmCurso) {
+        repetirAtualizacao = true;
+        return atualizacaoEmCurso;
+      }
       const botao = document.getElementById('atualizar');
       const estado = document.getElementById('estadoListas');
       botao.disabled = true;
       estado.textContent = 'Atualizando doações…';
       for (const id of ['lista', 'acompanhar']) document.getElementById(id).setAttribute('aria-busy', 'true');
-      atualizacaoEmCurso = Promise.allSettled([carregar(), carregarTodas()]).then(resultados => {
-        const falhou = resultados.some(resultado => resultado.status === 'rejected');
-        estado.textContent = falhou ? 'Não foi possível atualizar todas as listas. Tente novamente.' : 'Doações atualizadas.';
-        botao.textContent = falhou ? 'Tentar novamente' : 'Atualizar';
-      }).finally(() => {
-        botao.disabled = false;
-        for (const id of ['lista', 'acompanhar']) document.getElementById(id).setAttribute('aria-busy', 'false');
-        atualizacaoEmCurso = null;
-      });
+      atualizacaoEmCurso = (async () => {
+        try {
+          let falhou;
+          do {
+            repetirAtualizacao = false;
+            const resultados = await Promise.allSettled([carregar(), carregarTodas()]);
+            falhou = resultados.some(resultado => resultado.status === 'rejected');
+          } while (repetirAtualizacao);
+          estado.textContent = falhou ? 'Não foi possível atualizar todas as listas. Tente novamente.' : 'Doações atualizadas.';
+          botao.textContent = falhou ? 'Tentar novamente' : 'Atualizar';
+        } finally {
+          botao.disabled = false;
+          for (const id of ['lista', 'acompanhar']) document.getElementById(id).setAttribute('aria-busy', 'false');
+          atualizacaoEmCurso = null;
+        }
+      })();
       return atualizacaoEmCurso;
     }
 
@@ -313,11 +325,15 @@
         });
         mostrarToast(mensagem);
         aoConcluir?.(resultado);
-        if (atualizacaoEmCurso) await atualizacaoEmCurso;
         await atualizarListas();
         return true
       } catch (erro) {
         mostrarToast(erro.message, 'erro');
+        // Sessão vencida ou encerrada em outra aba: volta a tela para "deslogado".
+        if (erro.status === 401) {
+          aplicarSessao(null);
+          await atualizarListas();
+        }
         return false
       } finally {
         botao.disabled = false;
@@ -352,7 +368,7 @@
         botao.onclick = () => realizarAcao(
           botao,
           `/api/doacoes/${d.id}/aceitar`,
-          { ong: document.getElementById('ong').value },
+          {},
           'Doação aceita com sucesso!'
         );
         li.appendChild(botao);
@@ -393,7 +409,8 @@
           horario.textContent = `Retirada confirmada em ${new Date(d.retirada_em).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })} (São Paulo)`
           li.appendChild(horario)
         }
-        if (d.status === 'aceita' && sessaoAtual?.tipo === 'ong') {
+        // Só a conta de ONG que aceitou pode confirmar (o servidor também confere).
+        if (d.status === 'aceita' && sessaoAtual?.tipo === 'ong' && d.ong_id === sessaoAtual.id) {
           const botao = document.createElement('button')
           botao.type = 'button'
           botao.textContent = 'Confirmar retirada'
@@ -402,7 +419,7 @@
             const confirmou = await realizarAcao(
               botao,
               `/api/doacoes/${d.id}/retirar`,
-              { ong: document.getElementById('ong').value },
+              {},
               'Retirada confirmada com sucesso!'
             )
             if (!confirmou) await atualizarListas()
@@ -628,8 +645,8 @@
       }
     }
 
-    carregarSessao();
-    atualizarListas();
+    // A sessão primeiro: o desenho das listas depende de quem está logado.
+    carregarSessao().then(atualizarListas);
     setInterval(() => {
       if (!document.hidden) atualizarListas();
     }, 30000);

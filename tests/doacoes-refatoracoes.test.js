@@ -14,6 +14,9 @@ vi.mock('../src/repositorio.js', () => repositorio);
 
 import { aceitar, criarDoacao } from '../src/doacoes.js';
 
+// Conta de ONG da sessão, como a rota entrega ao domínio.
+const ONG = { id: 7, nome: 'ONG Esperança', tipo: 'ong' };
+
 beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date('2026-08-01T15:00:00.000Z'));
@@ -77,10 +80,10 @@ describe('validação da janela no aceite', () => {
     repositorio.buscarPorId.mockResolvedValue(doacao);
     repositorio.aceitar.mockResolvedValue({ ...doacao, status: 'aceita' });
 
-    await expect(aceitar(1, 'ONG Esperança')).resolves.toMatchObject({
+    await expect(aceitar(1, ONG)).resolves.toMatchObject({
       status: 'aceita',
     });
-    expect(repositorio.aceitar).toHaveBeenCalledWith(1, 'ONG Esperança');
+    expect(repositorio.aceitar).toHaveBeenCalledWith(1, ONG);
   });
 
   it('recusa aceite antes do início sem atualizar a doação', async () => {
@@ -91,7 +94,7 @@ describe('validação da janela no aceite', () => {
       janela_inicio: '2026-08-01T15:00:00.001Z',
     });
 
-    await expect(aceitar(1, 'ONG Esperança'))
+    await expect(aceitar(1, ONG))
       .rejects.toThrow('aceite fora da janela de coleta definida pelo doador');
     expect(repositorio.aceitar).not.toHaveBeenCalled();
   });
