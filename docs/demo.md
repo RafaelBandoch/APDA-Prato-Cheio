@@ -128,7 +128,7 @@ Em 02/12/2026 o fluxo com login foi executado de novo no mesmo tipo de ambiente.
 
 ## Testado por
 
-A versão com login foi executada sem ajuda por outro integrante: **João Vitor Paranhos**, em **02/12/2026**.
+A versão com login foi executada sem ajuda por outro integrante: **João Vitor Paranhos**, em **01/12/2026**.
 
 ## Capturas
 
