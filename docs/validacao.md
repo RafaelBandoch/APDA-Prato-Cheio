@@ -7,9 +7,9 @@ Os critérios abaixo foram copiados de [docs/analise.md](analise.md#critérios-d
 - [execucao-local.txt](evidencias/execucao-local.txt): `npm ci`, `npm run db:migrar`, `npm start` e `GET /api/saude` contra o PostgreSQL 16 da aplicação (contêiner `prato-cheio-db`).
 - [fluxo-api.md](evidencias/fluxo-api.md): publicar, listar, aceitar, segunda ONG recusada, acompanhar e confirmar retirada, por `curl` com a sessão da conta, no servidor de `npm start` (02/12/2026). O segundo aceite foi feito em seguida ao primeiro, não ao mesmo tempo.
 - [testes.txt](evidencias/testes.txt): suíte completa (105 testes em 4 arquivos) no banco exclusivo de testes (contêiner `prato-cheio-testes`), de 28/11/2026, antes do login. A suíte atual tem 127 testes, incluindo os cenários de autorização A1 a A4, e roda no CI.
-- [telas/](evidencias/telas/): capturas da interface em [docs/demo.md](demo.md#capturas). As 16 a 23 seguem o roteiro com login (02/12/2026). As 09 a 15 mostram entrar e cadastrar.
+- [telas/](evidencias/telas/): capturas da interface em [docs/demo.md](demo.md#capturas). As 16 a 20, 22 e 23 seguem o roteiro com login (02/12/2026). As 09 a 12, 14 e 15 mostram entrar e cadastrar. As 01 a 08 são de 28/11/2026, anteriores ao login, e ficam só como histórico.
 
-Publicar, aceitar e retirar exigem a conta certa (ver [README](../README.md#contas-e-permissões)). O `curl` e as capturas 16 a 23 mostram esse fluxo com sessão.
+Publicar, aceitar e retirar exigem a conta certa (ver [README](../README.md#contas-e-permissões)). O `curl` e as capturas 16 a 20, 22 e 23 mostram esse fluxo com sessão.
 
 ## Critérios de aceite
 
@@ -26,7 +26,7 @@ O CI ([.github/workflows/ci.yml](../.github/workflows/ci.yml)) roda a suíte com
 
 Execução do CI no PR #25: <https://github.com/RafaelBandoch/APDA-Prato-Cheio/actions/runs/46211966144/job/141187461553?pr=25>
 
-Execução do CI da demo, com os testes e a fumaça no PostgreSQL 16: <https://github.com/RafaelBandoch/APDA-Prato-Cheio/actions/runs/48918317741>
+Execução do CI da demo, com os testes e a fumaça no PostgreSQL 16: <https://github.com/RafaelBandoch/APDA-Prato-Cheio/actions/runs/46918317741>
 
 ## Cenários de integração
 

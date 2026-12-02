@@ -124,15 +124,15 @@ Em 28/11/2026, a versão anterior deste roteiro, ainda sem login, foi executada 
 
 Em 01/12/2026, depois da autorização por sessão (PR #29), o roteiro foi reescrito para usar as contas. O passo 3 e os comandos dos passos 8, 9 e 10 foram executados exatamente como escritos acima, contra `npm start` e um PostgreSQL 16 local limpo com o mesmo `TRUNCATE` do passo 2; os passos 1 a 8 da interface rodaram em Chrome headless, também em 390 pixels, sem erros de JavaScript nem rolagem horizontal. Mensagens, etiquetas e respostas da API apareceram como descritas.
 
-Em 02/12/2026 o fluxo com login foi executado de novo no mesmo tipo de ambiente. O `curl` com sessão está em [fluxo-api.md](evidencias/fluxo-api.md). Os passos 1 a 8 da interface rodaram outra vez em Chrome headless, em 1366 e em 390 pixels, sem rolagem horizontal. As capturas 16 a 23 mostram a sessão do doador, a publicação, a sessão da ONG com o nome sem edição, o aceite, a lista vazia, o pão da "ONG Vila Nova" sem botão de retirada e a retirada confirmada.
+Em 02/12/2026 o fluxo com login foi executado de novo no mesmo tipo de ambiente. O `curl` com sessão está em [fluxo-api.md](evidencias/fluxo-api.md). Os passos 1 a 8 da interface rodaram outra vez em Chrome headless, em 1366 e em 390 pixels, sem rolagem horizontal. As capturas 16 a 20, 22 e 23 mostram a sessão do doador, a publicação, a sessão da ONG com o nome sem edição, o aceite, a lista vazia, o pão da "ONG Vila Nova" sem botão de retirada e a retirada confirmada.
 
 ## Testado por
 
-A versão com login foi executada sem ajuda por outro integrante: **João Vitor Paranhos**, em **01/12/2026**.
+A versão com login foi executada sem ajuda por outro integrante: **João Vitor Paranhos**, em **02/12/2026**.
 
 ## Capturas
 
-As imagens estão em [docs/evidencias/telas/](evidencias/telas/).
+As imagens estão em [docs/evidencias/telas/](evidencias/telas/). As 01 a 08 são da versão anterior ao login (28/11/2026) e ficam só como histórico; não há captura 21.
 
 ### Roteiro com login (02/12/2026)
 
@@ -154,6 +154,6 @@ As imagens estão em [docs/evidencias/telas/](evidencias/telas/).
 | Cadastrar | [10-cadastro.png](evidencias/telas/10-cadastro.png) |
 | E-mail ou senha incorretos | [11-erro-credenciais.png](evidencias/telas/11-erro-credenciais.png) |
 | Sessão de doador | [12-sessao-doador.png](evidencias/telas/12-sessao-doador.png) |
-| Sessão de ONG | [13-sessao-ong.png](evidencias/telas/13-sessao-ong.png): a "ONG Esperança" ainda vê **Confirmar retirada** no pão da "ONG Vila Nova". Depois do PR #29 esse botão fica só com quem aceitou, como nas imagens 19 e 23 |
+| Sessão de ONG | [18-login-ong-lista.png](evidencias/telas/18-login-ong-lista.png) |
 | E-mail já cadastrado | [14-email-duplicado.png](evidencias/telas/14-email-duplicado.png) |
 | Entrar no celular | [15-celular-login.png](evidencias/telas/15-celular-login.png) |
