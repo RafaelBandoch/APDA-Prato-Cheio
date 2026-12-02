@@ -60,6 +60,8 @@ Suba a aplicação como no [README](../README.md) (`npm run db:migrar` e `npm st
 4. **Login.** Entre com o e-mail e a senha do doador. A sessão volta como Doador. Tente a mesma senha com um e-mail inexistente, ou a senha errada: a página mostra "E-mail ou senha incorretos" e permanece deslogada. E-mail já cadastrado no passo 1, repetido no cadastro, mostra "Este e-mail já está cadastrado".
 5. **Teclado e tela estreita.** Percorra Entrar, os campos e Cadastrar só com Tab e Enter. Nas abas, setas esquerda/direita trocam Entrar e Cadastrar. Reduza a janela para cerca de 360px: os campos e os botões ocupam a largura útil e o texto de erro continua legível.
 
+As capturas desse roteiro estão em [docs/demo.md](demo.md#entrar-e-cadastrar).
+
 ## Integrante 4 — Autorização e integração com os fluxos atuais
 
 - Adicionar a verificação de autenticação nas ações que alteram doações e autorização por tipo de conta: doadores publicam; ONGs aceitam e confirmam retiradas.
