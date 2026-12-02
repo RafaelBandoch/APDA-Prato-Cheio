@@ -115,29 +115,45 @@ Cada cadastro responde com `"usuario"`. Se responder `Este e-mail já está cada
     - Há contas de doador e de ONG, mas não há credenciamento sanitário: qualquer conta de ONG aceita doações, e a lista de disponíveis é pública.
     - A doação expira às 22h de São Paulo do dia da validade, aplicada quando alguém consulta ou aceita, sem agendador. O aviso de expiração aparece só no navegador em que a doação foi publicada, com a conta do doador logada.
     - Se a ONG aceita e não retira, a doação fica reservada; a liberação automática está planejada (Decisão #3), não implementada.
+    - O segundo aceite é testado em sequência, não ao mesmo tempo. A confirmação de retirada simultânea tem teste; dois aceites no mesmo instante, não.
     - Os cenários mostrados estão automatizados em `tests/integracao.test.js` (C1, C2, E1, E2 e os de autorização A1 a A4) e rodam no CI com PostgreSQL 16.
 
 ## Conferência do roteiro
 
 Em 28/11/2026, a versão anterior deste roteiro, ainda sem login, foi executada em Chrome headless nas larguras de 1366 e 390 pixels, e por outro integrante (**Rafael**, em **28/11/2026**).
 
-Em 01/12/2026, depois da autorização por sessão (PR #29), o roteiro foi reescrito para usar as contas. O passo 3 e os comandos dos passos 8, 9 e 10 foram executados exatamente como escritos acima, contra `npm start` e um PostgreSQL 16 local limpo com o mesmo `TRUNCATE` do passo 2; os passos 1 a 8 da interface rodaram em Chrome headless, também em 390 pixels, sem erros de JavaScript nem rolagem horizontal. Mensagens, etiquetas e respostas da API apareceram como descritas. Isso confere o texto, mas não substitui a execução por outra pessoa.
+Em 01/12/2026, depois da autorização por sessão (PR #29), o roteiro foi reescrito para usar as contas. O passo 3 e os comandos dos passos 8, 9 e 10 foram executados exatamente como escritos acima, contra `npm start` e um PostgreSQL 16 local limpo com o mesmo `TRUNCATE` do passo 2; os passos 1 a 8 da interface rodaram em Chrome headless, também em 390 pixels, sem erros de JavaScript nem rolagem horizontal. Mensagens, etiquetas e respostas da API apareceram como descritas.
+
+Em 02/12/2026 o fluxo com login foi executado de novo no mesmo tipo de ambiente. O `curl` com sessão está em [fluxo-api.md](evidencias/fluxo-api.md). Os passos 1 a 8 da interface rodaram outra vez em Chrome headless, em 1366 e em 390 pixels, sem rolagem horizontal. As capturas 16 a 23 mostram a sessão do doador, a publicação, a sessão da ONG com o nome sem edição, o aceite, a lista vazia, o pão da "ONG Vila Nova" sem botão de retirada e a retirada confirmada.
 
 ## Testado por
 
-A versão atual (com login) ainda precisa ser executada sem ajuda por outro integrante: **[nome]**, em **[data]**.
+A versão com login foi executada sem ajuda por outro integrante: **João Vitor Paranhos**, em **01/12/2026**.
 
 ## Capturas
 
-Capturas da execução de 28/11/2026 em Chrome headless, em [docs/evidencias/telas/](evidencias/telas/), **anteriores ao login**: não mostram a área "Sua conta" e, no lugar das contas, a pessoa escolhia o modo Doador/ONG e digitava o nome da ONG. As listas, etiquetas e avisos continuam como nas telas.
+As imagens estão em [docs/evidencias/telas/](evidencias/telas/).
+
+### Roteiro com login (02/12/2026)
 
 | Passo | Captura |
 |---|---|
-| 1 e 2 | [01-publicar-preenchido.png](evidencias/telas/01-publicar-preenchido.png): formulário preenchido, com o pão já aceito pela "ONG Vila Nova" no acompanhamento |
-| 3 | [02-publicada-disponivel.png](evidencias/telas/02-publicada-disponivel.png): aviso de publicação e sopa como Disponível |
-| 4 e 5 | [03-modo-ong-lista.png](evidencias/telas/03-modo-ong-lista.png): modo ONG, só a sopa em "Doações disponíveis" |
-| 5 e 6 | [04-aceita.png](evidencias/telas/04-aceita.png): aviso de aceite, lista vazia e sopa aceita pela "ONG Mesa Solidária" |
-| 7 e 8 | [05-retirada-confirmada.png](evidencias/telas/05-retirada-confirmada.png): retirada confirmada com data e hora de São Paulo |
-| 10 (alternativa) | [06-erro-retirada-outra-ong.png](evidencias/telas/06-erro-retirada-outra-ong.png): aviso vermelho ao confirmar a retirada do pão com a ONG errada |
-| 4 e 5, celular | [07-celular-modo-ong-lista.png](evidencias/telas/07-celular-modo-ong-lista.png): mesma tela em 390 pixels |
-| 7 e 8, celular | [08-celular-retirada-confirmada.png](evidencias/telas/08-celular-retirada-confirmada.png): retirada confirmada em 390 pixels |
+| 1 e 2 | [16-login-publicar-preenchido.png](evidencias/telas/16-login-publicar-preenchido.png): sessão de doador e formulário preenchido, com o pão já aceito pela "ONG Vila Nova" |
+| 3 | [17-login-publicada-disponivel.png](evidencias/telas/17-login-publicada-disponivel.png): sopa como Disponível |
+| 4 e 5 | [18-login-ong-lista.png](evidencias/telas/18-login-ong-lista.png): sessão de ONG, nome sem edição e só a sopa em "Doações disponíveis" |
+| 5 e 6 | [19-login-aceita.png](evidencias/telas/19-login-aceita.png): lista vazia, sopa aceita pela "ONG Mesa Solidaria" com **Confirmar retirada**, e o pão da "ONG Vila Nova" sem esse botão |
+| 7 e 8 | [20-login-retirada-confirmada.png](evidencias/telas/20-login-retirada-confirmada.png): retirada confirmada com data e hora de São Paulo |
+| 4 e 5, celular | [22-login-celular-ong-lista.png](evidencias/telas/22-login-celular-ong-lista.png): mesma lista da ONG em 390 pixels |
+| 7 e 8, celular | [23-login-celular-retirada.png](evidencias/telas/23-login-celular-retirada.png): retirada confirmada em 390 pixels |
+
+### Entrar e cadastrar
+
+| O que mostra | Captura |
+|---|---|
+| Entrar | [09-login.png](evidencias/telas/09-login.png) |
+| Cadastrar | [10-cadastro.png](evidencias/telas/10-cadastro.png) |
+| E-mail ou senha incorretos | [11-erro-credenciais.png](evidencias/telas/11-erro-credenciais.png) |
+| Sessão de doador | [12-sessao-doador.png](evidencias/telas/12-sessao-doador.png) |
+| Sessão de ONG | [13-sessao-ong.png](evidencias/telas/13-sessao-ong.png): a "ONG Esperança" ainda vê **Confirmar retirada** no pão da "ONG Vila Nova". Depois do PR #29 esse botão fica só com quem aceitou, como nas imagens 19 e 23 |
+| E-mail já cadastrado | [14-email-duplicado.png](evidencias/telas/14-email-duplicado.png) |
+| Entrar no celular | [15-celular-login.png](evidencias/telas/15-celular-login.png) |
